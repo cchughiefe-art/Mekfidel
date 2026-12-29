@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getServiceIcon } from "@/lib/utils/icon-mapper";
 import { Spinner } from "@/components/ui/spinner";
 import type { Service } from "@/types";
+import { FALLBACK_SERVICES } from "@/lib/site/fallback-content";
 
 export function ServicesOverview({
   title,
@@ -42,13 +43,9 @@ export function ServicesOverview({
           <div className="py-20">
             <Spinner />
           </div>
-        ) : !services?.length ? (
-          <div className="text-center py-16 text-gray-400">
-            <p>Services coming soon.</p>
-          </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service) => {
+            {(services?.length ? services : FALLBACK_SERVICES).map((service) => {
               const Icon = getServiceIcon(service.icon);
               return (
                 <div

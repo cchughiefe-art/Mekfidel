@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { publicClient } from "@/lib/supabase/public";
+import { publicSettings } from "@/lib/supabase/public";
+import { displayPhone } from "@/lib/site/contact";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: "Terms for ordering phone repair tools, screens and spare parts from Mekfidel Communication Ltd.",
+};
 export default async function TermsPage() {
-  const { data: settings, error } = await publicClient()
-    .from("settings")
-    .select("phone,email,whatsapp")
-    .single();
-  if (error) throw new Error("Contact information could not be loaded");
+  const settings = await publicSettings();
   return (
     <div className="min-h-screen">
       <section className="gradient-hero py-20 md:py-32">
@@ -39,7 +42,10 @@ export default async function TermsPage() {
           <p>By placing an order, you agree to:</p>
           <ul>
             <li>Provide accurate and complete information</li>
-            <li>Pay the full amount for your order</li>
+            <li>
+              Pay by bank transfer, cash on delivery, or after we confirm your
+              order, as agreed with our team before fulfilment
+            </li>
             <li>Accept our shipping and delivery terms</li>
           </ul>
 
@@ -51,15 +57,24 @@ export default async function TermsPage() {
 
           <h2>5. Shipping and Delivery</h2>
           <p>
-            We ship to addresses within Nigeria. Delivery times are estimates
-            and not guaranteed. We are not responsible for delays caused by
-            third-party courier services.
+            We deliver to {settings.delivery_areas}. Delivery fees are shown
+            at checkout where a zone fee is configured; otherwise our team
+            confirms the delivery cost with you before fulfilment and before
+            you pay. Delivery times are estimates and not guaranteed. We are
+            not responsible for delays caused by third-party courier services,
+            but we will help you track your parcel.
           </p>
 
           <h2>6. Returns and Refunds</h2>
           <p>
-            Our return policy is outlined in our Return Policy page. Please
-            review it before making a purchase.
+            You may request a return within {settings.returns_window_days}{" "}
+            days of delivery under our{" "}
+            <Link href="/return-policy" className="text-blue-600 underline">
+              Return Policy
+            </Link>
+            . Please review it before making a purchase, and confirm screen
+            compatibility with our team before dispatch — fitted or damaged
+            screens cannot be returned.
           </p>
 
           <h2>7. Intellectual Property</h2>
@@ -85,8 +100,13 @@ export default async function TermsPage() {
 
           <h2>10. Contact</h2>
           <p>
-            For questions about these terms, please contact us at{" "}
-            {settings?.email || "our contact page"}.
+            For questions about these terms, please contact{" "}
+            {settings.company_name}
+            {settings.email ? <> at {settings.email}</> : null}
+            {displayPhone(settings.phone) ? (
+              <> or call {displayPhone(settings.phone)}</>
+            ) : null}{" "}
+            at {settings.address}.
           </p>
           <p>
             <Link href="/contact" className="text-blue-600 underline">

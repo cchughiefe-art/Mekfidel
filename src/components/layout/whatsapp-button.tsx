@@ -1,19 +1,20 @@
-'use client';
+"use client";
 
-import { MessageCircle } from 'lucide-react';
-import { useSettings } from '@/hooks/use-supabase-query';
+import { MessageCircle } from "lucide-react";
+import { useSettings } from "@/hooks/use-supabase-query";
+import { whatsappLink } from "@/lib/site/contact";
 
 export function WhatsAppButton() {
   const { data: settings } = useSettings();
-  const number = settings?.whatsapp || '2348000000000';
-
-  const message = encodeURIComponent(
-    'Hello! I visited Mekfidel Communication Ltd website and I have a question.'
+  const href = whatsappLink(
+    settings?.whatsapp,
+    "Hello! I visited Mekfidel Communication Ltd website and I have a question.",
   );
-
+  // No real number configured yet: hide rather than link a placeholder.
+  if (!href) return null;
   return (
     <a
-      href={`https://wa.me/${number}?text=${message}`}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"
@@ -23,4 +24,3 @@ export function WhatsAppButton() {
     </a>
   );
 }
-

@@ -10,6 +10,7 @@ import { useCart } from "@/providers/cart-provider";
 import { useQuery } from "@tanstack/react-query";
 import { safeUrl } from "@/lib/utils/safe-content";
 import { useSettings } from "@/hooks/use-supabase-query";
+import { displayPhone, telLink } from "@/lib/site/contact";
 import {
   Menu,
   X,
@@ -73,14 +74,18 @@ export function Header() {
       <div className="hidden lg:block bg-gray-900 text-white text-sm">
         <div className="container-custom flex items-center justify-between py-2">
           <div className="flex items-center gap-6">
-            <a
-              href={`tel:${settings?.phone || "+2348000000000"}`}
-              className="flex items-center gap-1.5 hover:text-blue-300 transition-colors"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              {settings?.phone || "+234 800 000 0000"}
-            </a>
-            <span className="text-gray-500">|</span>
+            {telLink(settings?.phone) && (
+              <>
+                <a
+                  href={telLink(settings?.phone)!}
+                  className="flex items-center gap-1.5 hover:text-blue-300 transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  {displayPhone(settings?.phone)}
+                </a>
+                <span className="text-gray-500">|</span>
+              </>
+            )}
             <span>{settings?.business_hours || "Mon - Sat: 8AM - 6PM"}</span>
           </div>
           <div className="flex items-center gap-4">

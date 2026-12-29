@@ -1,4 +1,6 @@
 "use client";
+import { ListPagination } from "@/components/ui/list-pagination";
+import { usePagedList } from "@/hooks/use-paged-list";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 
 import { useState } from "react";
@@ -51,6 +53,7 @@ export default function AdminMediaPage() {
     queryKey: ["media-files", activeFolder],
     queryFn: () => listFiles(activeFolder),
   });
+  const paged = usePagedList(files, 48);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -145,7 +148,7 @@ export default function AdminMediaPage() {
         {FOLDERS.map((folder) => (
           <button
             key={folder}
-            onClick={() => setActiveFolder(folder)}
+            onClick={() => { setActiveFolder(folder); paged.setPage(1); }}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
               activeFolder === folder
                 ? "bg-blue-600 text-white"
@@ -185,7 +188,7 @@ export default function AdminMediaPage() {
         <Spinner size="lg" />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {files?.map((file) => (
+          {paged.pageItems.map((file) => (
             <div
               key={file.name}
               className="group relative bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm"
@@ -240,6 +243,13 @@ export default function AdminMediaPage() {
             </div>
           )}
         </div>
+      )}
+      {paged.pageCount > 1 && (
+        <ListPagination
+          page={paged.page}
+          onPage={paged.setPage}
+          hasNext={paged.hasNext}
+        />
       )}
 
       <Modal

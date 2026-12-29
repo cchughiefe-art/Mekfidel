@@ -3,7 +3,7 @@ import { OptimizedImage } from "@/components/ui/optimized-image";
 
 import { useCart } from "@/providers/cart-provider";
 import { formatPrice } from "@/lib/utils/format";
-import { X, Plus, Minus, ShoppingBag, Trash2 } from "lucide-react";
+import { Plus, Minus, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
@@ -36,23 +36,6 @@ export function CartSidebar() {
       size="lg"
     >
       <div className="flex flex-col h-full">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">Shopping Cart</h2>
-            <p className="text-sm text-gray-500">
-              {totalItems} item{totalItems !== 1 ? "s" : ""}
-            </p>
-          </div>
-          <button
-            onClick={closeCart}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            aria-label="Close cart"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
         {/* Items */}
         <div className="flex-1 overflow-y-auto p-6">
           {items.length === 0 ? (

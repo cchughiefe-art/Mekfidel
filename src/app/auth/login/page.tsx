@@ -39,7 +39,12 @@ export default function LoginPage() {
       router.push(destination?.startsWith('/admin') ? destination : '/admin/dashboard');
       router.refresh();
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : 'Invalid credentials');
+      const message = error instanceof Error ? error.message : '';
+      toast.error(
+        /fetch|network|load failed/i.test(message)
+          ? 'Cannot reach the shop database right now. It may be paused — restore it in Supabase, wait a minute, then try again.'
+          : message || 'Invalid credentials',
+      );
     } finally {
       setLoading(false);
     }

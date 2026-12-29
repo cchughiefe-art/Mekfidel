@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Search, Smartphone, CheckCircle } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { CatalogueUnavailable } from "@/components/ui/catalogue-unavailable";
 import { Button } from "@/components/ui/button";
 
 export default function PhoneScreenCompatibilityPage() {
@@ -131,7 +131,7 @@ export default function PhoneScreenCompatibilityPage() {
             <Spinner size="lg" />
           </div>
         ) : error ? (
-          <ErrorState onRetry={refetch} />
+          <CatalogueUnavailable title="Compatibility checker temporarily unavailable" message="Our compatibility database is having a technical issue. Send us your phone model and we will confirm the correct screen before you pay." onRetry={() => void refetch()} />
         ) : !results || results.length === 0 ? (
           <EmptyState
             icon={<Smartphone className="w-10 h-10" />}

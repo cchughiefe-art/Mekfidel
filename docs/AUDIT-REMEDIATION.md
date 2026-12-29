@@ -17,8 +17,8 @@ Source audit: 8 October 2026. Every finding needs implementation and evidence be
 | MKF-011 · High · Installed framework and dependency versions have outstanding security advisories     | Implemented; preview pending  | Next.js 16.4.0; production npm audit reports zero vulnerabilities                                                          |
 | MKF-012 · Medium · Customer aggregates race and ignore write failures                                 | Implemented; preview pending  | Customer totals derived under advisory locks in PostgreSQL                                                                 |
 | MKF-013 · Medium · Revenue and spend include pending and cancelled orders                             | Implemented; preview pending  | Delivered-only totals; database test and server aggregate RPC                                                              |
-| MKF-014 · Medium · Notification integration is a placeholder and can delay checkout                   | Partial / verification needed | Placeholder notification removed; outbound notification service still needs configuration                                  |
-| MKF-015 · Medium · Checkout total omits delivery and there is no payment workflow                     | Partial / verification needed | Checkout explicitly submits an order request; shop confirms delivery charges and payment                                   |
+| MKF-014 · Medium · Notification integration is a placeholder and can delay checkout                   | Implemented locally; live config pending | src/lib/notifications/order-notifications.ts: env-configured webhook (HMAC) / Telegram / Resend, timeouts, never fails checkout, idempotent replays do not re-notify; destination email/chat ID editable in Admin → Business settings. Live channel still needs owner's keys in Vercel |
+| MKF-015 · Medium · Checkout total omits delivery and there is no payment workflow                     | Implemented locally; business data pending | Admin-configurable delivery zones/fees (settings.delivery_zones), server-authoritative fee in create_checkout, payment method recorded (bank transfer / cash on delivery / pay on confirmation), unconfirmed fee never silently zero. Owner must enter real zones/fees and bank details |
 | MKF-016 · Medium · Successful checkout discards the order reference                                   | Implemented; preview pending  | Receipt retains the order reference and quoted subtotal                                                                    |
 | MKF-017 · Medium · Order status API uses getSession rather than authoritative user verification       | Implemented; preview pending  | Server authorization verifies auth.getUser()                                                                               |
 | MKF-018 · Medium · Order status changes and deletion lack lifecycle safeguards                        | Implemented; preview pending  | Guarded status sequence, terminal states and inventory release; order deletion disabled                                    |
@@ -35,7 +35,7 @@ Source audit: 8 October 2026. Every finding needs implementation and evidence be
 | MKF-029 · Medium · Live sitemap and metadata use a different domain from the audited deployment       | Implemented; preview pending  | Canonical site URL defaults to mekfidel.vercel.app; environment template corrected                                         |
 | MKF-030 · Medium · Sitemap is generated statically and does not refresh with content changes          | Implemented; preview pending  | Dynamic sitemap                                                                                                            |
 | MKF-031 · Medium · Images are unoptimized and compression helper is unused                            | Implemented; preview pending  | Next Image for trusted storage plus compression on raster uploads                                                          |
-| MKF-032 · Medium · Catalogue and admin collections lack true server pagination                        | Partial / verification needed | Database pagination for catalogue, products, orders, customers, blog and compatibility; small CMS lists remain unpaginated |
+| MKF-032 · Medium · Catalogue and admin collections lack true server pagination                        | Implemented locally | Server pagination for catalogue, products, orders, customers, blog, compatibility; client pagination (usePagedList) for FAQs, testimonials, uploaded icons, media. Remaining lists (brands, categories, footer, homepage sections, navigation, services, users) are owner-curated and bounded, and several depend on full-list reorder/grouping, so pagination would break their editing model without benefit |
 | MKF-033 · Medium · PostgREST filter syntax is built from unescaped user search text                   | Implemented; preview pending  | Escaped search terms; URL validation tests                                                                                 |
 | MKF-034 · Medium · Database failures are frequently rendered as empty data or zero statistics         | Implemented; preview pending  | Admin query error banner, search retry state and page error boundary                                                       |
 | MKF-035 · Medium · Public caches are not invalidated by most admin saves                              | Implemented; preview pending  | All-query invalidation plus revision events across website tabs                                                            |
@@ -53,7 +53,7 @@ Source audit: 8 October 2026. Every finding needs implementation and evidence be
 | MKF-047 · Medium · Catalogue filters retain a fixed desktop sidebar on narrow screens                 | Implemented; preview pending  | Catalogue mobile filters stack above results                                                                               |
 | MKF-048 · Medium · Form labels and error messages are not properly associated                         | Implemented; preview pending  | Shared form controls associate labels/errors with unique IDs                                                               |
 | MKF-049 · Medium · Dialogs and hidden cart/menu remain insufficiently isolated                        | Implemented; preview pending  | Native dialog modals with focus return and Escape handling                                                                 |
-| MKF-050 · Medium · Mobile admin tables can clip necessary content and actions                         | Partial / verification needed | Scrollable tables, wrapping toolbars and scrolling mobile navigation; real-device check pending                            |
+| MKF-050 · Medium · Mobile admin tables can clip necessary content and actions                         | Partial / verification needed | Scrollable tables, wrapping toolbars and scrolling mobile navigation; real-device (Android) check still pending — cannot be done from the local finishing environment |
 | MKF-051 · Medium · Every blog save publishes and resets the slug/publication date                     | Implemented; preview pending  | Blog draft toggle; stable slug and publication date                                                                        |
 | MKF-052 · Medium · CSV import/export is not a valid general CSV parser                                | Implemented; preview pending  | PapaParse import/export, formula escaping and atomic bounded imports                                                       |
 | MKF-053 · Low · A zero comparison price renders a stray 0                                             | Implemented; preview pending  | Numeric comparison-price guards                                                                                            |
@@ -68,7 +68,7 @@ Source audit: 8 October 2026. Every finding needs implementation and evidence be
 | MKF-062 · Low · Reordering uses unchecked multi-step writes                                           | Implemented; preview pending  | Reorder actions execute atomically and preserve an undo journal                                                            |
 | MKF-063 · Low · Advertised icon libraries are incomplete                                              | Implemented; preview pending  | Supported Lucide/uploaded icons only for new changes; uploaded icons resolve stored SVGs                                   |
 | MKF-064 · Low · Image compression can hang and object URLs leak                                       | Implemented; preview pending  | Image decode/read errors reject; object URLs are revoked                                                                   |
-| MKF-065 · Low · Policy pages contain permanent placeholders and stale dates                           | Partial / verification needed | Policy contacts use business settings and stale dates removed; substantive policy terms need business review               |
+| MKF-065 · Low · Policy pages contain permanent placeholders and stale dates                           | Implemented locally; business review pending | Privacy/terms/returns are settings-driven (contacts, returns window, delivery areas, payment/delivery workflow), zero placeholder text, render from fallback settings when Supabase is down. Owner must still confirm the substantive terms (returns window, delivery areas, payment-before-dispatch) |
 | MKF-066 · Low · Static promotions and business statistics are unverified                              | Implemented; preview pending  | Sample figures hidden until marked verified; static About claims removed                                                   |
 | MKF-067 · Low · Setup instructions prescribe unsupported Node and nonfunctional registration          | Implemented; preview pending  | Node 22+/24 deployment guidance and Supabase Auth admin bootstrap                                                          |
 | MKF-068 · Low · Documented Docker build requires standalone output that is not configured             | Implemented; preview pending  | Standalone output configured; Docker example uses Node 24                                                                  |
@@ -97,3 +97,25 @@ Leaked-password protection is currently disabled in Supabase Auth. Review availa
 ## Local production authorization smoke check
 
 Five unauthenticated requests against the built standalone server returned HTTP 401: AI history GET, AI plan POST, manual action POST, order status PATCH and file upload POST. The standalone test server was stopped afterward. No business records were mutated by this check.
+
+
+## Finishing pass — 29 December 2026 (local only, not deployed)
+
+Production content failure root cause: the Supabase project was paused/
+inactive, and public pages threw on any CMS query error (including root
+layout metadata), so every content page rendered "This page could not be
+loaded" with empty titles while the shell still rendered. The rebuilt code
+was already the production deployment (commit dc57083); it simply was not
+resilient to a paused database.
+
+Implemented locally on branch `finish-mekfidel` (see FINISH-REPORT.md):
+graceful public-page fallback when Supabase is paused/unreachable with a
+catalogue-unavailable + WhatsApp ordering state; placeholder phone/WhatsApp
+removed everywhere (CTAs hide until a real number is set in admin); page
+titles/metadata for all public routes; order notifications (MKF-014);
+delivery zones + payment method (MKF-015, migration
+20261229000000_delivery_payment.sql); settings-driven policies (MKF-065);
+admin list pagination (MKF-032); dashboard shop-setup checklist; friendly
+admin-login error when the database is paused. Nothing was deployed or
+pushed; live verification (Supabase restore, migration, redeploy, real
+device) remains with the owner.

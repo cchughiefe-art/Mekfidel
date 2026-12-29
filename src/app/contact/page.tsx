@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { contactFormSchema } from "@/lib/utils/validators";
 import { useSettings } from "@/hooks/use-supabase-query";
+import { displayPhone, telLink, whatsappLink } from "@/lib/site/contact";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -37,8 +38,11 @@ export default function ContactPage() {
     setIsSubmitting(true);
 
     try {
-      if (!settings?.whatsapp) {
-        toast.error("WhatsApp number is not configured.");
+      const whatsapp = whatsappLink(settings?.whatsapp);
+      if (!whatsapp) {
+        toast.error(
+          "WhatsApp ordering is not set up yet. Please visit us in store or check back shortly.",
+        );
         return;
       }
 
@@ -56,9 +60,7 @@ Subject: ${data.subject || "N/A"}
 Message:
 ${data.message}`;
 
-      const whatsappUrl = `https://wa.me/${
-        settings.whatsapp
-      }?text=${encodeURIComponent(message)}`;
+      const whatsappUrl = whatsappLink(settings?.whatsapp, message)!;
 
       window.open(whatsappUrl, "_blank");
 
@@ -93,20 +95,28 @@ ${data.message}`;
                 {
                   icon: MapPin,
                   title: "Address",
-                  content: settings?.address || "Lagos, Nigeria",
+                  content: settings?.address || "Alaba International Market, Lagos, Nigeria",
                 },
-                {
-                  icon: Phone,
-                  title: "Phone",
-                  content: settings?.phone || "+2348000000000",
-                  href: `tel:${settings?.phone}`,
-                },
-                {
-                  icon: Mail,
-                  title: "Email",
-                  content: settings?.email || "info@mekfidelcomms.com",
-                  href: `mailto:${settings?.email}`,
-                },
+                ...(displayPhone(settings?.phone)
+                  ? [
+                      {
+                        icon: Phone,
+                        title: "Phone",
+                        content: displayPhone(settings?.phone)!,
+                        href: telLink(settings?.phone) || undefined,
+                      },
+                    ]
+                  : []),
+                ...(settings?.email
+                  ? [
+                      {
+                        icon: Mail,
+                        title: "Email",
+                        content: settings.email,
+                        href: `mailto:${settings.email}`,
+                      },
+                    ]
+                  : []),
                 {
                   icon: Clock,
                   title: "Business Hours",
@@ -141,8 +151,9 @@ ${data.message}`;
                 );
               })}
 
+              {whatsappLink(settings?.whatsapp) && (
               <a
-                href={`https://wa.me/${settings?.whatsapp || "2348000000000"}`}
+                href={whatsappLink(settings?.whatsapp)!}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="card p-6 flex items-center gap-4 hover:shadow-lg transition-all"
@@ -158,6 +169,7 @@ ${data.message}`;
                   </p>
                 </div>
               </a>
+              )}
             </div>
 
             <div className="lg:col-span-2">
@@ -165,8 +177,9 @@ ${data.message}`;
                 <h2 className="text-2xl font-bold mb-2">Send Us a Message</h2>
 
                 <p className="text-gray-500 mb-8">
-                  Fill out the form below and we&apos;ll open WhatsApp with your
-                  message ready to send.
+                  {whatsappLink(settings?.whatsapp)
+                    ? "Fill out the form below and we'll open WhatsApp with your message ready to send."
+                    : "Online messaging is being set up. Visit us at Alaba International Market, Lagos, or check back shortly."}
                 </p>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">

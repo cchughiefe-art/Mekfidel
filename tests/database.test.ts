@@ -301,3 +301,148 @@ it("does not create phantom stock when cancelling pre-orders", async () => {
       .stock,
   ).toBe(0);
 });
+
+type CheckoutResult = {
+  id: string;
+  total: number;
+  subtotal: number;
+  delivery_fee: number;
+  delivery_fee_confirmed: boolean;
+  delivery_zone: string | null;
+  grand_total: number;
+  payment_method: string;
+  created: boolean;
+};
+const checkoutFull = async (
+  payload: Record<string, unknown>,
+  key = crypto.randomUUID(),
+) =>
+  (
+    await db.query<{ result: CheckoutResult }>(
+      "select create_checkout($1::jsonb,$2::uuid) result",
+      [JSON.stringify(payload), key],
+    )
+  ).rows[0].result;
+const seedZones = async (zones: unknown) => {
+  await db.query(
+    `insert into settings(company_name, delivery_zones) values('Mekfidel', $1::jsonb)`,
+    [JSON.stringify(zones)],
+  );
+};
+
+it("charges the exact-state delivery zone and records payment method", async () => {
+  await seedZones([
+    { name: "Lagos", states: ["Lagos"], fee: 2500 },
+    { name: "Nationwide", states: ["*"], fee: 6000 },
+  ]);
+  const order = await checkoutFull({
+    ...body(),
+    payment_method: "bank_transfer",
+  });
+  expect(order.created).toBe(true);
+  expect(Number(order.subtotal)).toBe(1000);
+  expect(Number(order.delivery_fee)).toBe(2500);
+  expect(order.delivery_fee_confirmed).toBe(true);
+  expect(order.delivery_zone).toBe("Lagos");
+  expect(Number(order.grand_total)).toBe(3500);
+  expect(Number(order.total)).toBe(3500);
+  expect(order.payment_method).toBe("bank_transfer");
+});
+
+it("falls back to the nationwide zone for unmatched states", async () => {
+  await seedZones([
+    { name: "Lagos", states: ["Lagos"], fee: 2500 },
+    { name: "Nationwide", states: ["*"], fee: 6000 },
+  ]);
+  const order = await checkoutFull({
+    ...body(),
+    state: "Kano",
+    city: "Kano",
+    payment_method: "cash_on_delivery",
+  });
+  expect(order.delivery_zone).toBe("Nationwide");
+  expect(Number(order.delivery_fee)).toBe(6000);
+  expect(Number(order.grand_total)).toBe(7000);
+  expect(order.payment_method).toBe("cash_on_delivery");
+});
+
+it("records an unconfirmed fee (never silently free) with no zones", async () => {
+  const order = await checkoutFull({ ...body() });
+  expect(order.delivery_fee_confirmed).toBe(false);
+  expect(Number(order.delivery_fee)).toBe(0);
+  expect(Number(order.grand_total)).toBe(1000);
+  // Old bodies without payment_method default to pay_on_confirmation.
+  expect(order.payment_method).toBe("pay_on_confirmation");
+});
+
+it("rejects an invalid payment method", async () => {
+  await expect(
+    checkoutFull({ ...body(), payment_method: "card" }),
+  ).rejects.toThrow("Invalid payment method");
+  expect(
+    (await db.query<{ count: string }>("select count(*)::text count from orders"))
+      .rows[0].count,
+  ).toBe("0");
+});
+
+it("flags idempotent replays with created=false so they do not re-notify", async () => {
+  const key = crypto.randomUUID();
+  const first = await checkoutFull({ ...body() }, key);
+  const replay = await checkoutFull({ ...body() }, key);
+  expect(first.created).toBe(true);
+  expect(replay.created).toBe(false);
+  expect(replay.id).toBe(first.id);
+});
+
+it("lets admin save new delivery/payment/notification settings via preview execution", async () => {
+  const settingsId = "10000000-0000-4000-8000-000000000010";
+  await db.query(
+    `insert into settings(id, company_name) values($1, 'Mekfidel')`,
+    [settingsId],
+  );
+  const before = (
+    await db.query<{ row: Record<string, unknown> }>(
+      "select to_jsonb(s) row from settings s where id=$1",
+      [settingsId],
+    )
+  ).rows[0].row;
+  const request = "10000000-0000-4000-8000-000000000011";
+  await db.query(
+    `insert into ai_change_requests(id,created_by,instruction,summary,actions) values($1,$2,'Save settings','Settings',$3::jsonb)`,
+    [
+      request,
+      user,
+      JSON.stringify([
+        {
+          resource: "settings",
+          operation: "update",
+          targetId: settingsId,
+          targetLabel: "Business settings",
+          expected: before,
+          changes: {
+            delivery_zones: [{ name: "Lagos", states: ["Lagos"], fee: 2500 }],
+            returns_window_days: 14,
+            delivery_areas: "Lagos and nationwide",
+            bank_transfer_details: "Test Bank",
+            notification_email: "shop@example.com",
+            telegram_chat_id: "12345",
+          },
+        },
+      ]),
+    ],
+  );
+  await db.query("select execute_admin_preview($1,$2,false)", [request, user]);
+  const saved = (
+    await db.query<{
+      returns_window_days: number;
+      notification_email: string;
+      telegram_chat_id: string;
+    }>(
+      "select returns_window_days, notification_email, telegram_chat_id from settings where id=$1",
+      [settingsId],
+    )
+  ).rows[0];
+  expect(saved.returns_window_days).toBe(14);
+  expect(saved.notification_email).toBe("shop@example.com");
+  expect(saved.telegram_chat_id).toBe("12345");
+});

@@ -1,7 +1,8 @@
 import { cloneElement } from "react";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import Link from "next/link";
-import { publicClient } from "@/lib/supabase/public";
+import { publicClient, publicSettings, safePublicQuery } from "@/lib/supabase/public";
+import { whatsappLink } from "@/lib/site/contact";
 import { safeUrl } from "@/lib/utils/safe-content";
 import { IconRenderer } from "@/components/ui/icon-renderer";
 import { ServicesOverview } from "@/components/home/services-overview";
@@ -23,24 +24,87 @@ export default async function HomePage() {
     testimonials: <Testimonials />,
     google_map: <GoogleMapSection />,
   };
-  const [sections, cards, statistics] = await Promise.all([
-    db.from("homepage_sections").select("*").order("sort_order"),
-    db
-      .from("feature_cards")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order"),
-    db
-      .from("statistics")
-      .select("*")
-      .eq("is_verified", true)
-      .eq("is_active", true)
-      .order("sort_order"),
-  ]);
-  if (sections.error || cards.error || statistics.error)
-    throw new Error("Homepage content could not be loaded");
+  // Never hard-fail the homepage because the CMS/Supabase is unavailable
+  // (paused project, missing env, RLS denial): fall back to static hero
+  // copy plus the standard modules, each of which has its own empty state.
+  const [settings, sectionsResult, cardsResult, statisticsResult] =
+    await Promise.all([
+      publicSettings(),
+      safePublicQuery(
+        db.from("homepage_sections").select("*").order("sort_order"),
+        [],
+      ),
+      safePublicQuery(
+        db
+          .from("feature_cards")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order"),
+        [],
+      ),
+      safePublicQuery(
+        db
+          .from("statistics")
+          .select("*")
+          .eq("is_verified", true)
+          .eq("is_active", true)
+          .order("sort_order"),
+        [],
+      ),
+    ]);
+  const sections = { data: sectionsResult.data };
+  const cards = { data: cardsResult.data };
+  const statistics = { data: statisticsResult.data };
+  const cmsUnavailable =
+    sectionsResult.unavailable ||
+    cardsResult.unavailable ||
+    statisticsResult.unavailable ||
+    (sections.data || []).filter((section) => section.is_active).length === 0;
+  const whatsapp = whatsappLink(
+    settings.whatsapp,
+    "Hello Mekfidel, I need help finding the right phone part.",
+  );
   return (
     <>
+      {cmsUnavailable && (
+        <section className="gradient-hero py-20 text-white">
+          <div className="container-custom">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-wide">
+              {settings.address}
+            </p>
+            <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">
+              {settings.homepage_hero_title}
+            </h1>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-blue-100">
+              {settings.homepage_hero_subtitle}
+            </p>
+            <div className="mt-7 flex flex-wrap gap-4">
+              <Link
+                href="/products"
+                className="inline-flex rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white"
+              >
+                Browse parts and tools
+              </Link>
+              <Link
+                href="/phone-screen-compatibility"
+                className="inline-flex rounded-xl border border-white/40 px-6 py-3 font-semibold text-white"
+              >
+                Check screen compatibility
+              </Link>
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex rounded-xl bg-green-600 px-6 py-3 font-semibold text-white"
+                >
+                  Order on WhatsApp
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
       {(sections.data || [])
         .filter((section) => section.is_active)
         .map((section) => {

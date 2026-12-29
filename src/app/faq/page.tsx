@@ -10,22 +10,17 @@ const defaultFaqs = [
   {
     question: "What products do you sell?",
     answer:
-      "We sell a wide range of mobile phones, phone accessories, phone screens, spare parts, and offer professional phone repair services. We serve both retail and wholesale customers.",
+      "We sell phone screens, spare parts, repair tools and accessories, for both retail and wholesale customers.",
   },
   {
     question: "Are your products genuine?",
     answer:
-      "Yes, all our products are 100% genuine and sourced directly from authorized distributors and manufacturers. We guarantee authenticity on every product we sell.",
+      "We source our screens, parts and tools from established suppliers and check items before dispatch. Ask us about the grade and warranty of a specific item before you pay.",
   },
   {
     question: "Do you offer warranty on products?",
     answer:
-      "Yes, all our products come with warranty. The warranty period varies by product type and brand. Please check the product listing or contact us for specific warranty details.",
-  },
-  {
-    question: "How long does phone repair take?",
-    answer:
-      "Most repairs are completed within 1-24 hours depending on the complexity of the issue and part availability. Simple screen replacements can often be done while you wait.",
+      "Warranty depends on the item. Please check the product listing or ask our team for the warranty on a specific part before ordering.",
   },
   {
     question: "Do you offer nationwide delivery?",
@@ -35,12 +30,12 @@ const defaultFaqs = [
   {
     question: "What payment methods do you accept?",
     answer:
-      "We accept bank transfers, USSD payments, online payments, and cash on delivery (for local deliveries within Lagos). Contact us for more payment options.",
+      "We accept bank transfer, cash on delivery where available, or payment after we confirm your order. Our team confirms payment arrangements with you before fulfilment.",
   },
   {
     question: "Can I return a product?",
     answer:
-      "Yes, we have a 7-day return policy for defective or incorrect products. Items must be in their original condition with all packaging and accessories. See our Return Policy page for details.",
+      "Yes. See our Return Policy page for the returns window and conditions — items must be unused and in their original condition, so please confirm screen compatibility with us before fitting.",
   },
   {
     question: "Do you offer wholesale pricing?",

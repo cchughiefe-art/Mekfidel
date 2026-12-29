@@ -53,6 +53,9 @@ export const orderSchema = z.object({
   state: z.string().trim().min(2, "State is required").max(60),
   city: z.string().trim().min(2, "City is required").max(100),
   notes: z.string().max(2000).optional(),
+  payment_method: z
+    .enum(["bank_transfer", "cash_on_delivery", "pay_on_confirmation"])
+    .default("pay_on_confirmation"),
 });
 
 export const orderItemSchema = z.object({

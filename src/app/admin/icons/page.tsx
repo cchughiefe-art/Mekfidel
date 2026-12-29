@@ -1,4 +1,6 @@
 "use client";
+import { ListPagination } from "@/components/ui/list-pagination";
+import { usePagedList } from "@/hooks/use-paged-list";
 import { deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { saveAdminRecord } from "@/lib/utils/admin-actions";
@@ -111,6 +113,7 @@ export default function AdminIconsPage() {
         icon.tags.some((t) => t.toLowerCase().includes(q)),
     );
   }, [uploadedIcons, search]);
+  const paged = usePagedList(filteredUploadedIcons, 24);
 
   return (
     <div className="space-y-6">
@@ -239,7 +242,7 @@ export default function AdminIconsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredUploadedIcons.map((icon) => (
+                {paged.pageItems.map((icon) => (
                   <tr key={icon.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4">
                       <IconRenderer
@@ -302,6 +305,9 @@ export default function AdminIconsPage() {
                 ))}
               </tbody>
             </table>
+          )}
+          {paged.pageCount > 1 && (
+            <ListPagination page={paged.page} onPage={paged.setPage} hasNext={paged.hasNext} />
           )}
         </div>
       )}

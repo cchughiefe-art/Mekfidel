@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { publicClient } from "@/lib/supabase/public";
+import { publicSettings } from "@/lib/supabase/public";
+import { displayPhone } from "@/lib/site/contact";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "How Mekfidel Communication Ltd collects, uses and protects your information.",
+};
 export default async function PrivacyPage() {
-  const { data: settings, error } = await publicClient()
-    .from("settings")
-    .select("phone,email,whatsapp")
-    .single();
-  if (error) throw new Error("Contact information could not be loaded");
+  const settings = await publicSettings();
   return (
     <div className="min-h-screen">
       <section className="gradient-hero py-20 md:py-32">
@@ -95,9 +98,13 @@ export default async function PrivacyPage() {
 
           <h2>8. Contact Us</h2>
           <p>
-            If you have questions about this Privacy Policy, please contact us
-            at {settings?.email || "our contact page"}
-            or call {settings?.phone || "See contact page"}.
+            If you have questions about this Privacy Policy, please contact{" "}
+            {settings.company_name}
+            {settings.email ? <> at {settings.email}</> : null}
+            {displayPhone(settings.phone) ? (
+              <> or call {displayPhone(settings.phone)}</>
+            ) : null}{" "}
+            at {settings.address}.
           </p>
           <p>
             <Link href="/contact" className="text-blue-600 underline">

@@ -5,6 +5,7 @@ import { ArrowRight, MessageCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { useSettings } from "@/hooks/use-supabase-query";
+import { whatsappLink } from "@/lib/site/contact";
 
 export function CTASection() {
   const supabase = createClient();
@@ -48,15 +49,17 @@ export function CTASection() {
             <ArrowRight className="w-5 h-5" />
             {section?.button_text || "Shop Now"}
           </Link>
-          <a
-            href={`https://wa.me/${settings?.whatsapp || "2348000000000"}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-green-500 text-white px-8 py-4 rounded-xl font-bold hover:bg-green-600 transition-all shadow-xl inline-flex items-center gap-2"
-          >
-            <MessageCircle className="w-5 h-5" />
-            Chat on WhatsApp
-          </a>
+          {whatsappLink(settings?.whatsapp) && (
+            <a
+              href={whatsappLink(settings?.whatsapp)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-green-500 text-white px-8 py-4 rounded-xl font-bold hover:bg-green-600 transition-all shadow-xl inline-flex items-center gap-2"
+            >
+              <MessageCircle className="w-5 h-5" />
+              Chat on WhatsApp
+            </a>
+          )}
         </div>
       </div>
     </section>
