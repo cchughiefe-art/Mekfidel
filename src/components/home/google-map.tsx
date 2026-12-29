@@ -12,7 +12,7 @@ export function GoogleMapSection({
   const mapUrl = googleMapsUrl(settings?.google_maps_embed);
 
   return (
-    <section className="section-padding bg-gray-50">
+    <section className="section-padding paper-grid">
       <div className="container-custom">
         <div className="text-center mb-12">
           <h2 className="section-title">{title || "Visit Our Store"}</h2>
@@ -35,9 +35,9 @@ export function GoogleMapSection({
             />
           ) : (
             <div className="p-8 text-center">
-              <MapPin className="mx-auto mb-4 h-12 w-12 text-blue-600" />
+              <MapPin className="mx-auto mb-4 h-12 w-12 text-primary-600" />
               <p>{settings?.address || "Contact the shop for directions"}</p>
-              <p className="mt-3 text-gray-500">{settings?.business_hours}</p>
+              <p className="mt-3 text-ink-500">{settings?.business_hours}</p>
             </div>
           )}
         </div>

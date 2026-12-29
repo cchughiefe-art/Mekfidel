@@ -140,7 +140,7 @@ export function AdminSidebar({
           );
           return links.length ? (
             <div key={group.name}>
-              <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-ink-300">
                 {group.name}
               </p>
               {links.map(([label, path, Icon]) => {
@@ -156,8 +156,8 @@ export function AdminSidebar({
                     className={cn(
                       "my-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
                       active
-                        ? "bg-blue-600 text-white"
-                        : "text-slate-200 hover:bg-slate-800",
+                        ? "bg-primary-600 text-white"
+                        : "text-ink-100 hover:bg-ink-800",
                     )}
                   >
                     <Icon aria-hidden className="h-4 w-4 shrink-0" />
@@ -174,24 +174,24 @@ export function AdminSidebar({
               label.toLowerCase().includes(search.toLowerCase()),
             ),
           ) && (
-            <p className="px-3 text-sm text-slate-300">
+            <p className="px-3 text-sm text-ink-200">
               No controls match. Try another word.
             </p>
           )}
       </nav>
-      <div className="space-y-1 border-t border-slate-800 p-3">
+      <div className="space-y-1 border-t border-ink-800 p-3">
         <Link
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-100 hover:bg-ink-800"
         >
           <ExternalLink className="h-4 w-4" />
           Preview website
         </Link>
         <button
           onClick={logout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-100 hover:bg-ink-800"
         >
           <LogOut className="h-4 w-4" />
           Sign out
@@ -215,13 +215,13 @@ export function AdminSidebar({
           <Menu className="h-5 w-5" />
         </button>
       </header>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-slate-950 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-ink-950 lg:flex">
         <Link
           href="/admin/dashboard"
-          className="border-b border-slate-800 px-6 py-5 text-lg font-bold text-white"
+          className="border-b border-ink-800 px-6 py-5 text-lg font-bold text-white"
         >
           Mekfidel{" "}
-          <span className="block text-xs font-normal text-slate-400">
+          <span className="block text-xs font-normal text-ink-300">
             Your business workspace
           </span>
         </Link>
@@ -231,7 +231,7 @@ export function AdminSidebar({
         isOpen={open}
         onClose={() => setOpen(false)}
         title="Admin controls"
-        className="bg-slate-950 text-white"
+        className="bg-ink-950 text-white"
       >
         <div className="flex h-[65dvh] flex-col">{navigation}</div>
       </Modal>

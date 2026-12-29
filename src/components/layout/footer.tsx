@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSettings } from "@/hooks/use-supabase-query";
 import { safeUrl } from "@/lib/utils/safe-content";
+import { Smartphone, MapPin, Phone, Mail, Clock, ArrowRight } from "lucide-react";
+import { displayPhone, telLink, whatsappLink } from "@/lib/site/contact";
 type FooterSection = {
   id: string;
   section_key: string;
@@ -50,11 +52,11 @@ export function Footer() {
     (section) => section.section_key === "newsletter",
   );
   return (
-    <footer className="bg-slate-950 text-slate-300">
+    <footer className="ink-panel text-ink-100">
       {newsletter && (
-        <section className="border-b border-slate-800">
+        <section className="border-b border-white/10">
           <div className="container-custom max-w-2xl py-12 text-center">
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="font-display text-3xl font-bold text-white">
               {newsletter.title}
             </h2>
             <p className="my-4">
@@ -101,12 +103,12 @@ export function Footer() {
                 maxLength={254}
                 autoComplete="email"
                 placeholder="Your email address"
-                className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white"
+                className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-5 py-3 text-white placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-accent-400"
               />
               <button
                 disabled={submitting}
                 type="submit"
-                className="btn-primary"
+                className="btn-accent"
               >
                 {submitting ? "Saving…" : "Subscribe"}
               </button>
@@ -123,12 +125,57 @@ export function Footer() {
           </div>
         </section>
       )}
-      <div className="container-custom grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-custom grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+        <section>
+          <Link href="/" className="flex items-center gap-3">
+            <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
+              <Smartphone className="h-6 w-6 text-white" />
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent-400" />
+            </span>
+            <span>
+              <span className="font-display block text-2xl font-bold leading-none text-white">Mekfidel</span>
+              <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.24em] text-accent-300">Communication Ltd</span>
+            </span>
+          </Link>
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-200">
+            {settings?.footer_text || "Phone repair tools, replacement screens and spare parts — checked before dispatch, delivered across Nigeria."}
+          </p>
+          {whatsappLink(settings?.whatsapp, "Hello Mekfidel, I need help finding the right phone part.") && (
+            <a href={whatsappLink(settings?.whatsapp, "Hello Mekfidel, I need help finding the right phone part.")!} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-6 !px-5 !py-2.5 text-sm">
+              Chat on WhatsApp <ArrowRight className="h-4 w-4" />
+            </a>
+          )}
+        </section>
+        <nav aria-label="Shop">
+          <h2 className="mb-5 font-display text-base font-bold uppercase tracking-wider text-white">Shop</h2>
+          <ul className="space-y-3 text-sm">
+            {[["All products","/products"],["Screen compatibility","/phone-screen-compatibility"],["Services","/services"],["Blog","/blog"]].map(([label,href])=>(
+              <li key={href}><Link href={href} className="text-ink-200 transition hover:text-accent-300">{label}</Link></li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Help">
+          <h2 className="mb-5 font-display text-base font-bold uppercase tracking-wider text-white">Help</h2>
+          <ul className="space-y-3 text-sm">
+            {[["Contact us","/contact"],["FAQs","/faq"],["About us","/about"],["Returns","/return-policy"],["Terms","/terms"]].map(([label,href])=>(
+              <li key={href}><Link href={href} className="text-ink-200 transition hover:text-accent-300">{label}</Link></li>
+            ))}
+          </ul>
+        </nav>
+        <section>
+          <h2 className="mb-5 font-display text-base font-bold uppercase tracking-wider text-white">Visit / call</h2>
+          <address className="space-y-3.5 text-sm not-italic text-ink-200">
+            {settings?.address && <p className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />{settings.address}</p>}
+            {telLink(settings?.phone) && <a className="flex gap-2.5 hover:text-accent-300" href={telLink(settings?.phone)!}><Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />{displayPhone(settings?.phone)}</a>}
+            {settings?.email && <a className="flex gap-2.5 break-all hover:text-accent-300" href={"mailto:"+settings.email}><Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />{settings.email}</a>}
+            {settings?.business_hours && <p className="flex gap-2.5"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />{settings.business_hours}</p>}
+          </address>
+        </section>
         {sections
-          .filter((section) => section.section_key !== "newsletter")
+          .filter((section) => !["newsletter","company","contact","quick_links","categories"].includes(section.section_key))
           .map((section) => (
             <section key={section.id}>
-              <h2 className="mb-4 font-bold text-white">{section.title}</h2>
+              <h2 className="mb-4 font-display font-bold text-white">{section.title}</h2>
               {section.content && (
                 <p className="whitespace-pre-line text-sm leading-relaxed">
                   {section.content}
@@ -149,7 +196,7 @@ export function Footer() {
                           href={safeUrl(link.url)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm underline"
+                          className="chip !bg-white/10 !text-white !border-white/20 hover:!bg-white/20"
                         >
                           {link.label || link.platform}
                         </a>
@@ -209,7 +256,7 @@ export function Footer() {
                       <li key={item.id}>
                         <Link
                           href={safeUrl(item.url)}
-                          className="text-sm hover:text-white"
+                          className="text-sm text-ink-200 transition hover:text-accent-300"
                         >
                           {item.label}
                         </Link>
@@ -223,7 +270,7 @@ export function Footer() {
                     <li key={index}>
                       <Link
                         href={safeUrl(link.url || link.href)}
-                        className="text-sm hover:text-white"
+                        className="text-sm text-ink-200 transition hover:text-accent-300"
                       >
                         {link.label || link.name}
                       </Link>
@@ -234,7 +281,7 @@ export function Footer() {
             </section>
           ))}
       </div>
-      <div className="container-custom flex flex-col gap-4 border-t border-slate-800 py-6 text-xs sm:flex-row sm:justify-between">
+      <div className="container-custom flex flex-col gap-4 border-t border-white/10 py-7 text-xs text-ink-300 sm:flex-row sm:justify-between">
         <p>
           © {new Date().getFullYear()} {settings?.company_name || "Mekfidel"}
         </p>

@@ -10,10 +10,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 shadow-sm',
-  secondary: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 shadow-sm',
-  outline: 'border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white',
-  ghost: 'text-blue-600 hover:bg-blue-50',
+  primary: 'bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 shadow-lift hover:-translate-y-0.5',
+  secondary: 'bg-ink-950 text-white hover:bg-ink-800 active:bg-ink-900 shadow-soft hover:-translate-y-0.5',
+  outline: 'border-2 border-primary-600 text-primary-700 bg-white/70 hover:bg-primary-600 hover:text-white hover:-translate-y-0.5',
+  ghost: 'text-primary-700 hover:bg-primary-50',
   danger: 'bg-red-600 text-white hover:bg-red-700',
 };
 
@@ -30,8 +30,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200',
-          'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500',
+          'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all duration-200',
+          'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           variants[variant],
           sizes[size],

@@ -32,7 +32,7 @@ export function Testimonials({
   return (
     <section className="section-padding">
       <div className="container-custom">
-        <div className="text-center mb-16">
+        <div className="text-center mb-12"><p className="eyebrow mb-3 justify-center">Customer voices</p>
           <h2 className="section-title">{title || "What Our Customers Say"}</h2>
           <p className="section-subtitle mx-auto">
             {subtitle || "Reviews shared by our customers."}
@@ -51,30 +51,30 @@ export function Testimonials({
                 className="card p-8 relative card-hover"
                 style={{ animationDelay: `${index * 150}ms` }}
               >
-                <Quote className="w-10 h-10 text-blue-100 absolute top-6 right-6" />
+                <Quote className="w-10 h-10 text-primary-100 absolute top-6 right-6" />
                 <div className="flex gap-1 mb-4">
                   {Array.from({ length: testimonial.rating || 5 }).map(
                     (_, i) => (
                       <Star
                         key={i}
-                        className="w-5 h-5 fill-yellow-400 text-yellow-400"
+                        className="w-5 h-5 fill-accent-400 text-accent-400"
                       />
                     ),
                   )}
                 </div>
-                <p className="text-gray-600 leading-relaxed mb-6 relative z-10">
+                <p className="text-ink-600 leading-relaxed mb-6 relative z-10">
                   &ldquo;{testimonial.content}&rdquo;
                 </p>
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
+                  <div className="w-12 h-12 rounded-full bg-ink-950 flex items-center justify-center text-accent-400 font-bold text-lg">
                     {testimonial.name.charAt(0)}
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900">
+                    <p className="font-semibold text-ink-950">
                       {testimonial.name}
                     </p>
                     {testimonial.role && (
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-ink-500">
                         {testimonial.role}
                       </p>
                     )}
