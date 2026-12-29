@@ -34,7 +34,7 @@ export function HeroSection() {
               )}
             </h1>
 
-            <p className="text-lg md:text-xl text-blue-100 max-w-xl leading-relaxed">
+            <p className="text-lg md:text-xl text-primary-100 max-w-xl leading-relaxed">
               {settings?.homepage_hero_subtitle ||
                 "Browse phone repair tools, replacement screens and spare parts."}
             </p>
@@ -42,7 +42,7 @@ export function HeroSection() {
             <div className="flex flex-wrap gap-4">
               <Link
                 href="/products"
-                className="bg-white text-blue-700 px-8 py-4 rounded-xl font-bold text-lg hover:bg-blue-50 transition-all shadow-xl flex items-center gap-2"
+                className="bg-white text-primary-700 px-8 py-4 rounded-xl font-bold text-lg hover:bg-primary-50 transition-all shadow-xl flex items-center gap-2"
               >
                 Shop Now
                 <ArrowRight className="w-5 h-5" />
@@ -63,7 +63,7 @@ export function HeroSection() {
                 </div>
                 <div>
                   <p className="text-white font-semibold">100+</p>
-                  <p className="text-blue-200 text-sm">Parts & Tools</p>
+                  <p className="text-primary-200 text-sm">Parts & Tools</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -72,7 +72,7 @@ export function HeroSection() {
                 </div>
                 <div>
                   <p className="text-white font-semibold">Quality</p>
-                  <p className="text-blue-200 text-sm">Genuine Parts</p>
+                  <p className="text-primary-200 text-sm">Genuine Parts</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -81,7 +81,7 @@ export function HeroSection() {
                 </div>
                 <div>
                   <p className="text-white font-semibold">Delivery</p>
-                  <p className="text-blue-200 text-sm">Nationwide</p>
+                  <p className="text-primary-200 text-sm">Nationwide</p>
                 </div>
               </div>
             </div>
@@ -95,7 +95,7 @@ export function HeroSection() {
               </div>
               {/* Floating Cards */}
               <div className="absolute -top-4 -right-4 bg-white rounded-2xl p-4 shadow-xl animate-bounce-slow">
-                <p className="text-2xl font-bold text-blue-600">NEW</p>
+                <p className="text-2xl font-bold text-primary-600">NEW</p>
                 <p className="text-xs text-gray-500">Latest Arrivals</p>
               </div>
               <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl p-4 shadow-xl">

@@ -10,12 +10,15 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Product } from "@/types";
 import { CatalogueUnavailable } from "@/components/ui/catalogue-unavailable";
+import { useSettings } from "@/hooks/use-supabase-query";
+import { whatsappLink } from "@/lib/site/contact";
 
 export function FeaturedProducts({
   title,
   subtitle,
 }: { title?: string; subtitle?: string } = {}) {
   const { addItem } = useCart();
+  const { data: settings } = useSettings();
   const supabase = createClient();
 
   const { data: products, isLoading, error, refetch } = useQuery({
@@ -51,10 +54,11 @@ export function FeaturedProducts({
   };
 
   return (
-    <section className="section-padding bg-gray-50">
+    <section className="section-padding paper-grid">
       <div className="container-custom">
         <div className="flex items-end justify-between mb-12">
           <div>
+            <p className="eyebrow mb-3">Hand-picked stock</p>
             <h2 className="section-title">{title || "Featured Products"}</h2>
             <p className="section-subtitle">
               {subtitle || "Explore selected parts and tools."}
@@ -77,23 +81,27 @@ export function FeaturedProducts({
           <CatalogueUnavailable onRetry={() => void refetch()} />
         ) : !products || products.length === 0 ? (
           <div className="text-center py-20">
-            <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
-              <SmartphoneIcon className="w-10 h-10 text-gray-400" />
+            <div className="w-20 h-20 rounded-full bg-primary-50 flex items-center justify-center mx-auto mb-4">
+              <SmartphoneIcon className="w-10 h-10 text-ink-400" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-ink-950">
               No featured products yet
             </h3>
-            <p className="text-gray-500 mt-1">
+            <p className="text-ink-500 mt-1">
               Products marked as featured will appear here.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             {products.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 onAddToCart={handleAddToCart}
+                whatsappHref={whatsappLink(
+                  settings?.whatsapp,
+                  `Hello Mekfidel, I want to order: ${product.name} (₦${Number(product.price).toLocaleString()}). Please confirm availability and delivery fee.`,
+                )}
               />
             ))}
           </div>

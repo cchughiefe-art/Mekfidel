@@ -58,24 +58,24 @@ export function AboutIntro() {
             <Spinner />
           </div>
         ) : !features?.length ? (
-          <div className="text-center py-16 text-gray-400">
+          <div className="text-center py-16 text-ink-400">
             <p>Features coming soon.</p>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {features.map((feature) => (
               <div key={feature.id} className="card p-8 text-center card-hover">
-                <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center mx-auto mb-5">
+                <div className="w-16 h-16 rounded-2xl bg-primary-50 flex items-center justify-center mx-auto mb-5">
                   <SimpleIcon
                     name={feature.icon_name}
                     size={32}
-                    className="text-blue-600"
+                    className="text-primary-600"
                   />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-3">
+                <h3 className="text-lg font-bold text-ink-950 mb-3">
                   {feature.title}
                 </h3>
-                <p className="text-gray-500 text-sm leading-relaxed">
+                <p className="text-ink-500 text-sm leading-relaxed">
                   {feature.description}
                 </p>
               </div>
