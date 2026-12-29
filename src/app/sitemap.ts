@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
-import { createClient } from "@supabase/supabase-js";
+import {
+  isSupabaseConfigured,
+  publicClient,
+  safePublicQuery,
+} from "@/lib/supabase/public";
 
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -76,17 +80,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Dynamic product pages
+  // Dynamic product pages. When Supabase is paused/unreachable the sitemap
+  // still serves the static routes instead of failing or hanging.
+  if (!isSupabaseConfigured()) return staticRoutes;
   try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
+    const supabase = publicClient();
 
-    const { data: products } = await supabase
-      .from("products")
-      .select("slug, updated_at")
-      .eq("is_active", true);
+    const { data: products } = await safePublicQuery(
+      supabase.from("products").select("slug, updated_at").eq("is_active", true),
+      [],
+    );
 
     const productRoutes = (products || []).map((product) => ({
       url: `${baseUrl}/products/${product.slug}`,
@@ -97,10 +100,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    const { data: posts } = await supabase
-      .from("blog_posts")
-      .select("slug, updated_at")
-      .eq("is_published", true);
+    const { data: posts } = await safePublicQuery(
+      supabase
+        .from("blog_posts")
+        .select("slug, updated_at")
+        .eq("is_published", true),
+      [],
+    );
 
     const blogRoutes = (posts || []).map((post) => ({
       url: `${baseUrl}/blog/${post.slug}`,

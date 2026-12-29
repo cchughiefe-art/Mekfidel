@@ -86,13 +86,20 @@ export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
     queryFn: async () => {
-      if (!supabase) throw new Error("Not available");
-      const { data, error } = await supabase
-        .from("settings")
-        .select("*")
-        .single();
-      if (error) throw error;
-      return data;
+      // Settings are decorative on public pages: when Supabase is paused or
+      // unreachable, return null and let components render fallbacks
+      // (and hide phone/WhatsApp CTAs) instead of erroring the page.
+      if (!supabase) return null;
+      try {
+        const { data, error } = await supabase
+          .from("settings")
+          .select("*")
+          .single();
+        if (error) return null;
+        return data;
+      } catch {
+        return null;
+      }
     },
     staleTime: 5 * 60 * 1000,
   });

@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Product } from "@/types";
+import { CatalogueUnavailable } from "@/components/ui/catalogue-unavailable";
 
 export function FeaturedProducts({
   title,
@@ -17,7 +18,7 @@ export function FeaturedProducts({
   const { addItem } = useCart();
   const supabase = createClient();
 
-  const { data: products, isLoading } = useQuery({
+  const { data: products, isLoading, error, refetch } = useQuery({
     queryKey: ["featured-products"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -72,6 +73,8 @@ export function FeaturedProducts({
           <div className="flex justify-center py-20">
             <Spinner size="lg" />
           </div>
+        ) : error ? (
+          <CatalogueUnavailable onRetry={() => void refetch()} />
         ) : !products || products.length === 0 ? (
           <div className="text-center py-20">
             <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">

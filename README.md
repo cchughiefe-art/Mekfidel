@@ -342,9 +342,36 @@ For incremental updates, use `sql/cms_migration.sql` which adds only the CMS tab
 | ------------------------------- | -------- | -------------------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`      | Yes      | Supabase project URL                   |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes      | Supabase anonymous key                 |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Yes      | Supabase service role key (admin only) |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Yes      | Supabase service role key (server only, never expose) |
 | `NEXT_PUBLIC_SITE_URL`          | No       | Production site URL for SEO            |
-| `NEXT_PUBLIC_GA_ID`             | No       | Google Analytics ID                    |
+| `NEXT_PUBLIC_SITE_NAME`         | No       | Site name used in metadata             |
+| `GROQ_API_KEY` / `GROQ_MODEL`   | No       | AI CMS assistant provider (server only) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | No     | AI CMS assistant provider (server only) |
+| `ORDER_WEBHOOK_URL`             | No       | Order-notification webhook (server only) |
+| `ORDER_WEBHOOK_SECRET`          | No       | HMAC secret for webhook signing        |
+| `TELEGRAM_BOT_TOKEN`            | No       | Telegram order alerts (server only)    |
+| `TELEGRAM_CHAT_ID`              | No       | Telegram alert destination (admin setting overrides) |
+| `RESEND_API_KEY`                | No       | Resend email order alerts (server only) |
+| `ORDER_NOTIFICATION_EMAIL`      | No       | Alert email destination (admin setting overrides) |
+| `RESEND_FROM_EMAIL`             | No       | Verified Resend sender address         |
+
+Order notifications are optional and env-configured: unset channels are
+skipped and never block checkout. The destination email / Telegram chat ID
+can be edited in **Admin → Business settings → Order notifications**;
+tokens and keys stay in environment variables only.
+
+Checkout records a payment method (bank transfer / cash on delivery / pay
+on confirmation) and a server-calculated delivery fee from the zones
+configured in **Admin → Business settings → Delivery & Payment**. With no
+matching zone the fee is recorded as *unconfirmed* for the shop to confirm
+before fulfilment — it is never silently free. Bank details are shown on
+the receipt only when entered in admin.
+
+If Supabase is paused or unreachable, public pages render static fallback
+content (hero, categories, services, FAQ, policies, contact) and the
+catalogue shows a "temporarily unavailable — order via WhatsApp" state
+instead of a whole-page error. Phone/WhatsApp CTAs only appear once a real
+number is saved in **Admin → Business settings**.
 
 ---
 

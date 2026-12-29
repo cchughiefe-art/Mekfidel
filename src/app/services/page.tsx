@@ -8,6 +8,7 @@ import { getServiceIcon } from "@/lib/utils/icon-mapper";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Service } from "@/types";
+import { FALLBACK_SERVICES } from "@/lib/site/fallback-content";
 
 export default function ServicesPage() {
   const supabase = createClient();
@@ -46,15 +47,9 @@ export default function ServicesPage() {
             <div className="py-20">
               <Spinner />
             </div>
-          ) : !services?.length ? (
-            <div className="text-center py-20">
-              <p className="text-gray-400 text-lg">
-                No services available at the moment.
-              </p>
-            </div>
           ) : (
             <div className="grid gap-8">
-              {services.map((service) => {
+              {(services?.length ? services : FALLBACK_SERVICES).map((service) => {
                 const Icon = getServiceIcon(service.icon);
                 return (
                   <div

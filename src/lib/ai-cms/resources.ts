@@ -9,6 +9,7 @@ import {
 } from "@/lib/utils/validators";
 import type { CmsResource } from "./types";
 import { safeUrl, googleMapsUrl } from "@/lib/utils/safe-content";
+import { parseDeliveryZones } from "@/lib/commerce/delivery";
 
 type ResourceConfig = {
   fields: readonly string[];
@@ -301,6 +302,12 @@ export const RESOURCES: Record<CmsResource, ResourceConfig> = {
       "seo_description",
       "seo_keywords",
       "google_maps_embed",
+      "delivery_zones",
+      "returns_window_days",
+      "delivery_areas",
+      "bank_transfer_details",
+      "notification_email",
+      "telegram_chat_id",
     ],
   },
 };
@@ -323,6 +330,7 @@ const numberFields = new Set([
   "order",
   "width",
   "height",
+  "returns_window_days",
 ]);
 const arrayFields = new Set(["features", "images", "tags", "compatible_with"]);
 const objectFields = new Set([
@@ -330,6 +338,7 @@ const objectFields = new Set([
   "metadata",
   "links",
   "social_media",
+  "delivery_zones",
 ]);
 const uuidFields = new Set([
   "category_id",
@@ -413,7 +422,7 @@ export function validateChanges(
     if (
       objectFields.has(field) &&
       (typeof normalized !== "object" ||
-        (Array.isArray(normalized) && field !== "links") ||
+        (Array.isArray(normalized) && field !== "links" && field !== "delivery_zones") ||
         JSON.stringify(normalized).length > 20000)
     )
       throw new Error(`${field} must be a small JSON object`);
@@ -456,6 +465,24 @@ export function validateChanges(
     clean[field] = normalized;
   }
 
+  if (clean.delivery_zones !== undefined) {
+    const zones = parseDeliveryZones(clean.delivery_zones);
+    if (
+      !Array.isArray(clean.delivery_zones) ||
+      zones.length !== (clean.delivery_zones as unknown[]).length
+    )
+      throw new Error(
+        'delivery_zones must be a list like [{"name":"Lagos","states":["Lagos"],"fee":2500},{"name":"Nationwide","states":["*"],"fee":6000}]',
+      );
+    clean.delivery_zones = zones;
+  }
+  if (
+    typeof clean.returns_window_days === "number" &&
+    (!Number.isInteger(clean.returns_window_days) ||
+      clean.returns_window_days < 1 ||
+      clean.returns_window_days > 90)
+  )
+    throw new Error("Returns window must be between 1 and 90 days");
   if (typeof clean.price === "number" && clean.price < 0)
     throw new Error("Price cannot be negative");
   if (typeof clean.compare_price === "number" && clean.compare_price < 0)

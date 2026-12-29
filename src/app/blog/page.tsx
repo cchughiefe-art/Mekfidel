@@ -76,7 +76,7 @@ export default function BlogPage() {
             <Spinner size="lg" />
           </div>
         ) : error ? (
-          <ErrorState onRetry={refetch} />
+          <ErrorState title="Articles temporarily unavailable" message="Our blog is having a technical issue. Please check back shortly, or contact the shop for help choosing the right part." onRetry={() => void refetch()} />
         ) : !posts || posts.length === 0 ? (
           <EmptyState
             icon={<FileText className="w-10 h-10" />}

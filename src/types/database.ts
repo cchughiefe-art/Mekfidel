@@ -654,6 +654,14 @@ export type Database = {
           state: string;
           status: string | null;
           total: number;
+          subtotal: number | null;
+          delivery_fee: number;
+          delivery_fee_confirmed: boolean;
+          delivery_zone: string | null;
+          grand_total: number | null;
+          payment_method: string;
+          idempotency_key: string | null;
+          inventory_reserved: boolean;
         };
         Insert: {
           city: string;
@@ -667,6 +675,14 @@ export type Database = {
           state: string;
           status?: string | null;
           total?: number;
+          subtotal?: number | null;
+          delivery_fee?: number;
+          delivery_fee_confirmed?: boolean;
+          delivery_zone?: string | null;
+          grand_total?: number | null;
+          payment_method?: string;
+          idempotency_key?: string | null;
+          inventory_reserved?: boolean;
         };
         Update: {
           city?: string;
@@ -680,6 +696,14 @@ export type Database = {
           state?: string;
           status?: string | null;
           total?: number;
+          subtotal?: number | null;
+          delivery_fee?: number;
+          delivery_fee_confirmed?: boolean;
+          delivery_zone?: string | null;
+          grand_total?: number | null;
+          payment_method?: string;
+          idempotency_key?: string | null;
+          inventory_reserved?: boolean;
         };
         Relationships: [];
       };
@@ -899,6 +923,12 @@ export type Database = {
           social_media: Json | null;
           updated_at: string | null;
           whatsapp: string | null;
+          delivery_zones: Json;
+          returns_window_days: number;
+          delivery_areas: string | null;
+          bank_transfer_details: string | null;
+          notification_email: string | null;
+          telegram_chat_id: string | null;
         };
         Insert: {
           about_text?: string | null;
@@ -920,6 +950,12 @@ export type Database = {
           social_media?: Json | null;
           updated_at?: string | null;
           whatsapp?: string | null;
+          delivery_zones?: Json;
+          returns_window_days?: number;
+          delivery_areas?: string | null;
+          bank_transfer_details?: string | null;
+          notification_email?: string | null;
+          telegram_chat_id?: string | null;
         };
         Update: {
           about_text?: string | null;
@@ -941,6 +977,12 @@ export type Database = {
           social_media?: Json | null;
           updated_at?: string | null;
           whatsapp?: string | null;
+          delivery_zones?: Json;
+          returns_window_days?: number;
+          delivery_areas?: string | null;
+          bank_transfer_details?: string | null;
+          notification_email?: string | null;
+          telegram_chat_id?: string | null;
         };
         Relationships: [];
       };

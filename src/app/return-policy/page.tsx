@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { publicClient } from "@/lib/supabase/public";
+import { publicSettings } from "@/lib/supabase/public";
+import { displayPhone } from "@/lib/site/contact";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Return Policy",
+  description: "Returns, exchanges and warranty claims for Mekfidel Communication Ltd orders.",
+};
 export default async function ReturnPolicyPage() {
-  const { data: settings, error } = await publicClient()
-    .from("settings")
-    .select("phone,email,whatsapp")
-    .single();
-  if (error) throw new Error("Contact information could not be loaded");
+  const settings = await publicSettings();
   return (
     <div className="min-h-screen">
       <section className="gradient-hero py-20 md:py-32">
@@ -30,7 +33,7 @@ export default async function ReturnPolicyPage() {
 
           <h2>Return Period</h2>
           <p>
-            You have <strong>7 days</strong> from the date of delivery to
+            You have <strong>{settings.returns_window_days} days</strong> from the date of delivery to
             request a return for most products. Items must be unused and in the
             same condition as received.
           </p>
@@ -58,7 +61,7 @@ export default async function ReturnPolicyPage() {
 
           <h2>Return Process</h2>
           <ol>
-            <li>Contact us within 7 days of delivery</li>
+            <li>Contact us within {settings.returns_window_days} days of delivery</li>
             <li>Provide your order number and reason for return</li>
             <li>We will provide return instructions</li>
             <li>Ship the item back to us (return shipping may apply)</li>
@@ -75,7 +78,7 @@ export default async function ReturnPolicyPage() {
           <h2>Exchanges</h2>
           <p>
             For defective or incorrect items, we offer exchanges. Contact us
-            within 7 days of delivery to arrange an exchange.
+            within {settings.returns_window_days} days of delivery to arrange an exchange.
           </p>
 
           <h2>Warranty Claims</h2>
@@ -87,9 +90,15 @@ export default async function ReturnPolicyPage() {
           <h2>Contact for Returns</h2>
           <p>To initiate a return, please contact us:</p>
           <ul>
-            <li>Email: {settings?.email || "our contact page"}</li>
-            <li>Phone: {settings?.phone || "See contact page"}</li>
-            <li>WhatsApp: {settings?.whatsapp || "See contact page"}</li>
+            {settings.email && <li>Email: {settings.email}</li>}
+            {displayPhone(settings.phone) && (
+              <li>Phone: {displayPhone(settings.phone)}</li>
+            )}
+            {displayPhone(settings.whatsapp) && (
+              <li>WhatsApp: {displayPhone(settings.whatsapp)}</li>
+            )}
+            <li>Address: {settings.address}</li>
+            <li>Opening hours: {settings.business_hours}</li>
           </ul>
           <p>
             <Link href="/contact" className="text-blue-600 underline">

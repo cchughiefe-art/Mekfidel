@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { ProductCard } from "@/components/ui/product-card";
 import { Spinner } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { CatalogueUnavailable } from "@/components/ui/catalogue-unavailable";
 import { useCart } from "@/providers/cart-provider";
 import { useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X, Smartphone } from "lucide-react";
@@ -274,7 +274,7 @@ function ProductsCatalog() {
                 <Spinner size="lg" />
               </div>
             ) : error ? (
-              <ErrorState onRetry={refetch} />
+              <CatalogueUnavailable onRetry={() => void refetch()} />
             ) : !products || products.length === 0 ? (
               <EmptyState
                 icon={<Smartphone className="w-10 h-10 text-gray-400" />}

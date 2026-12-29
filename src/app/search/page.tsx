@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { ProductCard } from "@/components/ui/product-card";
 import { Spinner } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CatalogueUnavailable } from "@/components/ui/catalogue-unavailable";
 import { useCart } from "@/providers/cart-provider";
 import { Search, Smartphone } from "lucide-react";
 import toast from "react-hot-toast";
@@ -87,12 +88,7 @@ function SearchContent() {
             description="Try searching for a product or blog post."
           />
         ) : error ? (
-          <div role="alert" className="rounded-xl border bg-white p-6">
-            <p>Search could not be loaded.</p>
-            <button onClick={() => refetch()} className="mt-3 text-blue-600">
-              Try again
-            </button>
-          </div>
+<CatalogueUnavailable title="Search temporarily unavailable" onRetry={() => void refetch()} />
         ) : isLoading ? (
           <div className="flex justify-center py-20">
             <Spinner size="lg" />

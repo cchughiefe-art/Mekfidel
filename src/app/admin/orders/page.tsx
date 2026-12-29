@@ -525,10 +525,40 @@ export default function AdminOrdersPage() {
                   </div>
                 ))}
               </div>
+              <div className="mt-4 space-y-1 border-t pt-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Subtotal</span>
+                  <span>
+                    {formatPrice(selectedOrder.subtotal ?? selectedOrder.total)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">
+                    Delivery
+                    {selectedOrder.delivery_zone
+                      ? ` (${selectedOrder.delivery_zone})`
+                      : ""}
+                  </span>
+                  <span>
+                    {selectedOrder.delivery_fee_confirmed
+                      ? formatPrice(selectedOrder.delivery_fee || 0)
+                      : "To confirm"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Payment</span>
+                  <span className="capitalize">
+                    {(selectedOrder.payment_method || "pay_on_confirmation").replace(
+                      /_/g,
+                      " ",
+                    )}
+                  </span>
+                </div>
+              </div>
               <div className="flex justify-between mt-4 pt-4 border-t font-bold text-base sm:text-lg">
                 <span className="text-gray-900">Total</span>
                 <span className="text-blue-600">
-                  {formatPrice(selectedOrder.total)}
+                  {formatPrice(selectedOrder.grand_total ?? selectedOrder.total)}
                 </span>
               </div>
             </div>

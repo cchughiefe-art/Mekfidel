@@ -1,4 +1,6 @@
 "use client";
+import { ListPagination } from "@/components/ui/list-pagination";
+import { usePagedList } from "@/hooks/use-paged-list";
 import { reorderAdminRecords } from "@/lib/utils/admin-actions";
 import { saveAdminRecord, deleteAdminRecord } from "@/lib/utils/admin-actions";
 
@@ -192,6 +194,7 @@ export default function AdminFAQsPage() {
     }
     return items;
   }, [faqs, filterCategory, search]);
+  const paged = usePagedList(filteredFAQs, 24);
 
   return (
     <div className="space-y-6">
@@ -264,13 +267,13 @@ export default function AdminFAQsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredFAQs.map((faq, index) => (
+              {paged.pageItems.map((faq, index) => (
                 <tr key={faq.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => moveUpMutation.mutate(faq)}
-                        disabled={index === 0}
+                        disabled={paged.offset + index === 0}
                         className="p-1 hover:bg-gray-200 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label="Move up"
                       >
@@ -278,7 +281,7 @@ export default function AdminFAQsPage() {
                       </button>
                       <button
                         onClick={() => moveDownMutation.mutate(faq)}
-                        disabled={index === filteredFAQs.length - 1}
+                        disabled={paged.offset + index === filteredFAQs.length - 1}
                         className="p-1 hover:bg-gray-200 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label="Move down"
                       >
@@ -350,6 +353,9 @@ export default function AdminFAQsPage() {
             </tbody>
           </table>
         )}
+          {paged.pageCount > 1 && (
+            <ListPagination page={paged.page} onPage={paged.setPage} hasNext={paged.hasNext} />
+          )}
       </div>
 
       {/* Modal */}

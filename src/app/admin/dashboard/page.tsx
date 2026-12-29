@@ -4,7 +4,15 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/utils/format";
-import { Package, ShoppingCart, Users, AlertCircle } from "lucide-react";
+import {
+  Package,
+  ShoppingCart,
+  Users,
+  AlertCircle,
+  CheckCircle2,
+  Circle,
+} from "lucide-react";
+import { isUsablePhone } from "@/lib/site/contact";
 
 export default function AdminDashboard() {
   const supabase = createClient();
@@ -34,6 +42,14 @@ export default function AdminDashboard() {
         .limit(5);
       if (queryError1) throw queryError1;
 
+      const { data: shopSettings } = await supabase
+        .from("settings")
+        .select(
+          "whatsapp,phone,delivery_zones,bank_transfer_details,notification_email,telegram_chat_id",
+        )
+        .limit(1)
+        .maybeSingle();
+
       const { data: lowStock, error: queryError2 } = await supabase
         .from("products")
         .select("*")
@@ -49,6 +65,7 @@ export default function AdminDashboard() {
         pendingOrders: pendingOrders || 0,
         recentOrders: recentOrders || [],
         lowStockProducts: lowStock || [],
+        shopSettings: shopSettings || null,
       };
     },
   });
@@ -126,6 +143,78 @@ export default function AdminDashboard() {
           </Link>
         </div>
       </section>
+      {(() => {
+        const s = stats?.shopSettings;
+        const zones = Array.isArray(s?.delivery_zones)
+          ? s.delivery_zones
+          : [];
+        const checks = [
+          {
+            done: isUsablePhone(s?.whatsapp) || isUsablePhone(s?.phone),
+            label: "WhatsApp / phone number customers can reach",
+            href: "/admin/settings",
+            hint: "Business settings → contact details",
+          },
+          {
+            done: zones.length > 0,
+            label: "Delivery fees by state/zone",
+            href: "/admin/settings",
+            hint: "Business settings → Delivery & Payment (empty = confirm each fee manually)",
+          },
+          {
+            done: Boolean(s?.bank_transfer_details?.trim()),
+            label: "Bank transfer details shown after checkout",
+            href: "/admin/settings",
+            hint: "Business settings → Delivery & Payment (empty = share privately)",
+          },
+          {
+            done: Boolean(
+              s?.notification_email?.trim() || s?.telegram_chat_id?.trim(),
+            ),
+            label: "New-order alerts (email or Telegram)",
+            href: "/admin/settings",
+            hint: "Business settings → Order notifications",
+          },
+          {
+            done: (stats?.productsCount || 0) > 0,
+            label: "Products in the catalogue",
+            href: "/admin/products",
+            hint: "Shop & orders → Products",
+          },
+        ];
+        const remaining = checks.filter((c) => !c.done);
+        if (!remaining.length) return null;
+        return (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <h2 className="text-lg font-bold text-amber-900">
+              Finish setting up your shop ({remaining.length} left)
+            </h2>
+            <p className="mt-1 text-sm text-amber-800">
+              Everything below is editable here in admin — no code needed.
+            </p>
+            <ul className="mt-4 space-y-3">
+              {checks.map((check) => (
+                <li key={check.label} className="flex items-start gap-3">
+                  {check.done ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+                  ) : (
+                    <Circle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+                  )}
+                  <div className="text-sm">
+                    <Link
+                      href={check.href}
+                      className="font-semibold text-slate-900 underline-offset-2 hover:underline"
+                    >
+                      {check.label}
+                    </Link>
+                    <p className="text-slate-600">{check.hint}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
         <p className="text-gray-500 mt-1">Overview of your store</p>

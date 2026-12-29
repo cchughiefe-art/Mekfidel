@@ -1,26 +1,39 @@
 import Link from "next/link";
-import { publicClient } from "@/lib/supabase/public";
+import { publicClient, publicSettings, safePublicQuery } from "@/lib/supabase/public";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "About Us",
+  description:
+    "About Mekfidel Communication Ltd — phone repair tools, replacement screens and spare parts at Alaba International Market, Lagos.",
+};
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { safeUrl } from "@/lib/utils/safe-content";
 export default async function AboutPage() {
   const db = publicClient();
-  const [settings, info, stats] = await Promise.all([
-    db.from("settings").select("company_name,about_text").single(),
-    db
-      .from("company_info")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order"),
-    db
-      .from("statistics")
-      .select("*")
-      .eq("is_verified", true)
-      .eq("context", "about")
-      .eq("is_active", true)
-      .order("sort_order"),
+  const [settings, infoResult, statsResult] = await Promise.all([
+    publicSettings(),
+    safePublicQuery(
+      db
+        .from("company_info")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order"),
+      [],
+    ),
+    safePublicQuery(
+      db
+        .from("statistics")
+        .select("*")
+        .eq("is_verified", true)
+        .eq("context", "about")
+        .eq("is_active", true)
+        .order("sort_order"),
+      [],
+    ),
   ]);
-  if (settings.error || info.error || stats.error)
-    throw new Error("About content could not be loaded");
+  const info = { data: infoResult.data };
+  const stats = { data: statsResult.data };
   const entries = (info.data || []).filter((item) =>
     [
       "about",
@@ -36,7 +49,7 @@ export default async function AboutPage() {
       <section className="gradient-hero py-20">
         <div className="container-custom text-center">
           <h1 className="text-4xl font-bold text-white md:text-6xl">
-            About {settings.data?.company_name || "Mekfidel"}
+            About {settings.company_name || "Mekfidel"}
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-xl text-blue-100">
             Phone repair tools, replacement screens and spare parts at Alaba
@@ -47,7 +60,7 @@ export default async function AboutPage() {
       <section className="section-padding">
         <div className="container-custom max-w-4xl space-y-12">
           <p className="whitespace-pre-line text-lg leading-relaxed text-gray-600">
-            {settings.data?.about_text ||
+            {settings.about_text ||
               "We supply repair tools, screens and spare parts. Contact our team for help identifying the right part for your phone model and confirming availability."}
           </p>
           {entries.map((item) => (

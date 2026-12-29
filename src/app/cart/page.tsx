@@ -2,7 +2,7 @@
 import { OptimizedImage } from "@/components/ui/optimized-image";
 
 import { useState, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { useCart } from "@/providers/cart-provider";
@@ -23,8 +23,18 @@ import {
 import Link from "next/link";
 import toast from "react-hot-toast";
 import type { z } from "zod";
+import { useSettings } from "@/hooks/use-supabase-query";
+import {
+  checkoutTotals,
+  parseDeliveryZones,
+  PAYMENT_METHODS,
+  PAYMENT_METHOD_LABELS,
+  quoteDelivery,
+} from "@/lib/commerce/delivery";
+import { orderConfirmationLink } from "@/lib/site/contact";
 
-type OrderFormData = z.infer<typeof orderSchema>;
+type OrderFormData = z.output<typeof orderSchema>;
+type OrderFormInput = z.input<typeof orderSchema>;
 
 const nigeriaStates = [
   "Lagos",
@@ -77,18 +87,34 @@ export default function CartPage() {
     refreshCart,
   } = useCart();
   const orderKey = useRef<{ key: string; body: string } | null>(null);
-  const [receipt, setReceipt] = useState<{ id: string; total: number } | null>(
-    null,
-  );
+  const [receipt, setReceipt] = useState<{
+    id: string;
+    total: number;
+    subtotal?: number | null;
+    delivery_fee?: number | null;
+    delivery_fee_confirmed?: boolean | null;
+    grand_total?: number | null;
+    payment_method?: string | null;
+    items?: Array<{ name: string; quantity: number }>;
+  } | null>(null);
+  const { data: settings } = useSettings();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<OrderFormData>({
+    control,
+  } = useForm<OrderFormInput, unknown, OrderFormData>({
     resolver: zodResolver(orderSchema),
+    defaultValues: { payment_method: "pay_on_confirmation" },
   });
+  const selectedState = useWatch({ control, name: "state" });
+  const deliveryQuote = quoteDelivery(
+    parseDeliveryZones(settings?.delivery_zones),
+    selectedState,
+  );
+  const totals = checkoutTotals(totalPrice, deliveryQuote);
 
   const onSubmit = async (data: OrderFormData) => {
     if (items.length === 0) {
@@ -132,7 +158,13 @@ export default function CartPage() {
       }
 
       const result = await res.json();
-      setReceipt(result.order);
+      setReceipt({
+        ...result.order,
+        items: items.map((item) => ({
+          name: item.product.name,
+          quantity: item.quantity,
+        })),
+      });
       clearCart();
       toast.success(
         "Order submitted successfully! We will contact you shortly.",
@@ -158,17 +190,83 @@ export default function CartPage() {
             Save this reference:{" "}
             <strong className="break-all">{receipt.id}</strong>
           </p>
-          <p className="mt-3">
-            Product subtotal: {formatPrice(Number(receipt.total))}
-          </p>
+          <div className="mt-3 space-y-1">
+            <p>
+              Product subtotal:{" "}
+              {formatPrice(Number(receipt.subtotal ?? receipt.total))}
+            </p>
+            <p>
+              Delivery:{" "}
+              {receipt.delivery_fee_confirmed
+                ? formatPrice(Number(receipt.delivery_fee || 0))
+                : "to be confirmed by our team"}
+            </p>
+            <p className="font-bold">
+              Total: {formatPrice(Number(receipt.grand_total ?? receipt.total))}
+              {receipt.delivery_fee_confirmed ? "" : " + delivery"}
+            </p>
+            {receipt.payment_method && (
+              <p>
+                Payment:{" "}
+                {receipt.payment_method.replace(/_/g, " ")}
+              </p>
+            )}
+          </div>
+          {receipt.payment_method === "bank_transfer" &&
+            settings?.bank_transfer_details && (
+              <div className="mt-4 rounded-xl bg-gray-50 p-4">
+                <p className="font-semibold">Bank transfer details</p>
+                <p className="whitespace-pre-line text-gray-600">
+                  {settings.bank_transfer_details}
+                </p>
+                <p className="mt-2 text-sm text-gray-500">
+                  Please wait for our confirmation before transferring, and use
+                  your order reference as the transfer narration.
+                </p>
+              </div>
+            )}
           <p className="my-5 text-gray-600">
             This is a request for confirmation, not a payment receipt. Our team
-            will confirm availability, delivery cost and payment arrangements
-            before processing.
+            will confirm availability
+            {receipt.delivery_fee_confirmed
+              ? " and payment arrangements"
+              : ", delivery cost and payment arrangements"}{" "}
+            before processing. Fastest confirmation: send us this order on
+            WhatsApp.
           </p>
-          <Link href="/products" className="btn-primary">
-            Continue browsing
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            {orderConfirmationLink(settings?.whatsapp, {
+              id: receipt.id,
+              subtotal: receipt.subtotal ?? receipt.total,
+              deliveryFee: receipt.delivery_fee,
+              deliveryFeeConfirmed: receipt.delivery_fee_confirmed,
+              grandTotal: receipt.grand_total ?? receipt.total,
+              paymentMethod: receipt.payment_method,
+              items: receipt.items,
+            }) && (
+              <a
+                href={
+                  orderConfirmationLink(settings?.whatsapp, {
+                    id: receipt.id,
+                    subtotal: receipt.subtotal ?? receipt.total,
+                    deliveryFee: receipt.delivery_fee,
+                    deliveryFeeConfirmed: receipt.delivery_fee_confirmed,
+                    grandTotal: receipt.grand_total ?? receipt.total,
+                    paymentMethod: receipt.payment_method,
+                    items: receipt.items,
+                  })!
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex rounded-xl bg-green-600 px-6 py-3 font-semibold text-white"
+              >
+                Confirm on WhatsApp
+              </a>
+            )}
+            <Link href="/products" className="btn-primary">
+              Continue browsing
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -275,6 +373,32 @@ export default function CartPage() {
                     error={errors.city?.message}
                   />
                 </div>
+                <fieldset className="space-y-2">
+                  <legend className="block text-sm font-medium text-gray-700">
+                    Payment method
+                  </legend>
+                  {PAYMENT_METHODS.map((method) => (
+                    <label
+                      key={method}
+                      className="flex items-center gap-2 text-sm text-gray-700"
+                    >
+                      <input
+                        type="radio"
+                        value={method}
+                        {...register("payment_method")}
+                      />
+                      {PAYMENT_METHOD_LABELS[method]}
+                    </label>
+                  ))}
+                  <p className="text-xs text-gray-400">
+                    We confirm availability
+                    {totals.deliveryConfirmed
+                      ? " and payment"
+                      : ", delivery cost and payment"}{" "}
+                    with you before fulfilment. Please do not transfer money
+                    until we confirm.
+                  </p>
+                </fieldset>
                 <Textarea
                   label="Order Notes (Optional)"
                   placeholder="Any special instructions..."
@@ -359,13 +483,25 @@ export default function CartPage() {
                   <span className="font-medium">{formatPrice(totalPrice)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Delivery</span>
-                  <span className="font-medium">Confirmed by our team</span>
+                  <span className="text-gray-500">
+                    Delivery
+                    {deliveryQuote.zoneName
+                      ? ` (${deliveryQuote.zoneName})`
+                      : ""}
+                  </span>
+                  <span className="font-medium">
+                    {totals.deliveryConfirmed
+                      ? formatPrice(totals.deliveryFee || 0)
+                      : selectedState
+                        ? "Confirmed by our team"
+                        : "Select your state"}
+                  </span>
                 </div>
                 <div className="flex justify-between text-lg font-bold border-t border-gray-100 pt-3">
-                  <span>Product subtotal</span>
+                  <span>Total</span>
                   <span className="text-blue-600">
-                    {formatPrice(totalPrice)}
+                    {formatPrice(totals.grandTotal)}
+                    {totals.deliveryConfirmed ? "" : " + delivery"}
                   </span>
                 </div>
               </div>
@@ -387,7 +523,7 @@ export default function CartPage() {
                 <Link href="/terms" className="underline">
                   terms and conditions
                 </Link>
-                . Delivery costs and payment are confirmed before fulfilment.
+                . Availability and payment are confirmed before fulfilment; delivery is included above where a zone fee is shown.
               </p>
             </div>
           </div>

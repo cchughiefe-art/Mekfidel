@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/ui/spinner";
 import type { Category } from "@/types";
+import { FALLBACK_CATEGORIES } from "@/lib/site/fallback-content";
 
 const colorOptions = [
   "bg-blue-50 text-blue-600",
@@ -74,19 +75,16 @@ export function ProductCategories({
           <div className="py-20">
             <Spinner />
           </div>
-        ) : !categories?.length ? (
-          <div className="text-center py-16 text-gray-400">
-            <p>Categories coming soon.</p>
-          </div>
         ) : (
+          /* Static categories when the CMS is unavailable or empty. */
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {categories.map((cat, index) => {
+            {(categories?.length ? categories : FALLBACK_CATEGORIES).map((cat, index) => {
               const colorClass = colorOptions[index % colorOptions.length];
               const Icon = iconOptions[index % iconOptions.length];
               return (
                 <Link
                   key={cat.id}
-                  href={`/products?category=${cat.slug}`}
+                  href={cat.slug ? `/products?category=${cat.slug}` : "/products"}
                   className="card p-6 text-center card-hover group"
                 >
                   <div
