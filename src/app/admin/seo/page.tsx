@@ -94,7 +94,7 @@ export default function AdminSEOPage() {
           <p className="text-blue-600 text-lg font-medium">
             {formData.seo_title || "Mekfidel Communication Ltd"}
           </p>
-          <p className="text-green-700 text-sm">mekfidel.vercel.app</p>
+          <p className="text-primary-700 text-sm">mekfidel.vercel.app</p>
           <p className="text-gray-600">
             {formData.seo_description ||
               "Phone repair tools, replacement screens and spare parts."}

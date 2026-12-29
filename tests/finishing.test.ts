@@ -9,6 +9,7 @@ import {
 import {
   buildWebhookPayload,
   configuredChannels,
+  formatOrderNotification,
   mergeNotificationSettings,
   notificationConfigFromEnv,
   sendOrderNotification,
@@ -144,6 +145,7 @@ const event: OrderNotificationEvent = {
   status: "pending",
   customerName: "Test Customer",
   customerPhone: "+2348031234567",
+  customerAddress: "12 Allen Avenue, off Toyin Street",
   state: "Lagos",
   city: "Ikeja",
   subtotal: 50000,
@@ -198,6 +200,16 @@ describe("order notifications", () => {
     const payload = buildWebhookPayload(event) as Record<string, unknown>;
     expect(payload.event).toBe("order.created");
     expect(JSON.stringify(payload)).toContain("order-123");
+    expect(JSON.stringify(payload)).toContain(
+      "12 Allen Avenue, off Toyin Street",
+    );
+  });
+
+  it("includes the full street address in the notification text", () => {
+    const { text } = formatOrderNotification(event);
+    expect(text).toContain(
+      "Delivery to: 12 Allen Avenue, off Toyin Street, Ikeja, Lagos",
+    );
   });
 
   it("posts to webhook, telegram and resend with the right shapes", async () => {
@@ -234,11 +246,15 @@ describe("order notifications", () => {
     const telegram = calls.find((c) => c.url.includes("api.telegram.org"))!;
     expect(telegram.url).toContain("botbot-token/sendMessage");
     expect(JSON.parse(String(telegram.init.body)).chat_id).toBe("12345");
+    expect(JSON.parse(String(telegram.init.body)).text).toContain(
+      "12 Allen Avenue, off Toyin Street",
+    );
 
     const email = calls.find((c) => c.url.includes("api.resend.com"))!;
     const emailBody = JSON.parse(String(email.init.body));
     expect(emailBody.to).toEqual(["shop@example.com"]);
     expect(emailBody.from).toBe("orders@example.com");
+    expect(emailBody.text).toContain("12 Allen Avenue, off Toyin Street");
   });
 
   it("never throws when channels fail", async () => {

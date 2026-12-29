@@ -106,7 +106,7 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   phone: null,
   whatsapp: null,
   email: null,
-  address: "Alaba International Market, Lagos, Nigeria",
+  address: "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos",
   business_hours: "Mon - Sat: 8AM - 6PM",
   social_media: null,
   homepage_hero_title: "Phone Repair Tools, Screens & Spare Parts",

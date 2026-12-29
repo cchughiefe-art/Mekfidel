@@ -128,9 +128,9 @@ export function Footer() {
       <div className="container-custom grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <section>
           <Link href="/" className="flex items-center gap-3">
-            <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 shadow-lift ring-1 ring-white/20">
               <Smartphone className="h-6 w-6 text-white" />
-              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent-400" />
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent-400 ring-2 ring-[#0a1830]" />
             </span>
             <span>
               <span className="font-display block text-2xl font-bold leading-none text-white">Mekfidel</span>
@@ -282,9 +282,7 @@ export function Footer() {
           ))}
       </div>
       <div className="container-custom flex flex-col gap-4 border-t border-white/10 py-7 text-xs text-ink-300 sm:flex-row sm:justify-between">
-        <p>
-          © {new Date().getFullYear()} {settings?.company_name || "Mekfidel"}
-        </p>
+        <p>{`© ${new Date().getFullYear()} ${settings?.company_name || "Mekfidel"}`}</p>
         <nav aria-label="Policies" className="flex flex-wrap gap-5">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

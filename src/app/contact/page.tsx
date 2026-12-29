@@ -128,7 +128,7 @@ ${data.message}`;
                 {
                   icon: MapPin,
                   title: "Address",
-                  content: settings?.address || "Alaba International Market, Lagos, Nigeria",
+                  content: settings?.address || "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos",
                 },
                 ...(displayPhone(settings?.phone)
                   ? [

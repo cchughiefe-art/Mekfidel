@@ -4,14 +4,14 @@
 
 @layer base {
   :root {
-    --primary: 160 84% 39%; --primary-foreground: 0 0% 100%;
-    --secondary: 38 92% 50%; --secondary-foreground: 24 64% 12%;
-    --accent: 160 84% 39%; --accent-foreground: 0 0% 100%;
-    --text: 168 45% 9%; --neutral: 168 14% 42%;
-    --background: 160 33% 98%; --foreground: 168 45% 9%;
+    --primary: 221 83% 53%; --primary-foreground: 0 0% 100%;
+    --secondary: 0 72% 51%; --secondary-foreground: 24 64% 12%;
+    --accent: 0 72% 51%; --accent-foreground: 0 0% 100%;
+    --text: 217 65% 11%; --neutral: 217 25% 42%;
+    --background: 214 60% 98%; --foreground: 217 65% 11%;
     --card: 0 0% 100%; --card-foreground: 168 45% 9%;
-    --border: 160 18% 88%; --input: 160 18% 86%; --ring: 160 84% 39%;
-    --radius: 0.9rem; --muted: 160 24% 94%; --muted-foreground: 168 14% 40%;
+    --border: 214 45% 88%; --input: 214 45% 86%; --ring: 221 83% 53%;
+    --radius: 0.9rem; --muted: 214 50% 94%; --muted-foreground: 217 25% 40%;
     --destructive: 0 72% 51%; --destructive-foreground: 0 0% 100%;
   }
   * { border-color: hsl(var(--border)); }
@@ -20,30 +20,30 @@
     font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   h1, h2, h3 { letter-spacing: -0.02em; }
-  ::selection { background: #a7f3d0; color: #022c22; }
-  :focus-visible { outline: 2px solid #059669; outline-offset: 2px; }
+  ::selection { background: #bfdbfe; color: #172554; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 }
 
 @layer components {
   .container-custom { @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8; }
   .ink-panel {
     background:
-      radial-gradient(720px 360px at 88% -10%, rgba(245,158,11,.22), transparent 60%),
-      radial-gradient(820px 460px at -10% 110%, rgba(16,185,129,.30), transparent 62%),
+      radial-gradient(720px 360px at 88% -10%, rgba(220,38,38,.28), transparent 60%),
+      radial-gradient(820px 460px at -10% 110%, rgba(37,99,235,.38), transparent 62%),
       linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px),
-      linear-gradient(150deg, #0b1f1c 0%, #102e28 55%, #064e3b 130%);
+      linear-gradient(150deg, #0a1830 0%, #102a52 55%, #1d4ed8 130%);
     background-size: auto, auto, 34px 34px, 34px 34px, auto;
   }
   .paper-grid {
     background:
-      linear-gradient(rgba(11,31,28,.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(11,31,28,.035) 1px, transparent 1px), #f7faf8;
+      linear-gradient(rgba(10,24,48,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10,24,48,.035) 1px, transparent 1px), #f7faff;
     background-size: 34px 34px, 34px 34px, auto;
   }
   .gradient-primary { @apply bg-gradient-to-r from-primary-600 to-primary-700; }
   .gradient-hero { @apply ink-panel; }
-  .gradient-card { background: linear-gradient(150deg, #ecfdf5, #fef3c7 140%); }
+  .gradient-card { background: linear-gradient(150deg, #eff6ff, #fee2e2 140%); }
   .text-gradient { @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-600 to-accent-500; }
   .card-hover { @apply transition-all duration-300 hover:shadow-lift hover:-translate-y-1; }
   .eyebrow { @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary-700; }

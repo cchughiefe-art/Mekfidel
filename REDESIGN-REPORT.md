@@ -4,15 +4,15 @@ Local only on branch `redesign` in `~/workspace/mekfidel-redesign`. Nothing depl
 
 ## Design system
 
-- **Identity:** deep ink-teal `#0B1F1C` panels with a subtle blueprint grid + emerald/amber glows (`.ink-panel`), vivid emerald primary (`#059669` scale), warm amber accent (`#F59E0B`), WhatsApp green `#1FA855`, warm off-white page background `#F7FAF8` with faint paper grid on catalogue sections.
-- **Type:** Space Grotesk (display/headings/prices, `font-display`) + Manrope (body), via `next/font/google` with `display: swap` and CSS variables; tight heading tracking, eyebrow labels (uppercase, amber rule).
-- **Shape/motion:** rounded-3xl cards, pill buttons with lift-on-hover, soft/lift/card shadows, focus-visible emerald rings, `prefers-reduced-motion` respected.
+- **Identity:** deep navy `#0A1830` panels with a subtle blueprint grid + royal-blue/red glows (`.ink-panel`), royal blue primary (`#2563EB` scale — Mekfidel brand main color), red accent (`#DC2626`), white/light surfaces, WhatsApp green `#1FA855` only on WhatsApp buttons, off-white page background `#F7FAFF` with faint paper grid on catalogue sections.
+- **Type:** Space Grotesk (display/headings/prices, `font-display`) + Manrope (body), via `next/font/google` with `display: swap` and CSS variables; tight heading tracking, eyebrow labels (uppercase, red rule).
+- **Shape/motion:** rounded-3xl cards, pill buttons with lift-on-hover, soft/lift/card shadows, focus-visible blue rings, `prefers-reduced-motion` respected.
 - **Tokens:** `tailwind.config.ts` (`primary`, `ink`, `accent`, shadows), `src/app/globals.css` (`.btn-primary/.btn-accent/.btn-whatsapp/.btn-secondary/.btn-outline`, `.card`, `.chip`, `.eyebrow`, `.ink-panel`, `.paper-grid`, section title/subtitle).
 
 ## Page-by-page
 
-- **Header:** ink top bar (phone, hours, address from settings), sticky blurred header, ink logo tile with amber dot, pill nav (active = ink pill), search/cart icon buttons, amber cart badge, desktop "WhatsApp us" button (settings number only), polished mobile menu + search overlay.
-- **Homepage:** ink blueprint hero (CMS title/subtitle/button preserved; fallback hero same design) with Shop (amber) / WhatsApp (green) / Compatibility CTAs, trust row (checked before dispatch, nationwide delivery, pay after confirm), decorative phone visual with floating tool/delivery cards when no CMS hero image; category tiles with rotating ink/emerald/amber icon chips; featured products with WhatsApp order buttons; services; testimonials only when CMS data exists; verified statistics only; new truthful "Order in three steps" section (delivery fee depends on size/quantity/location, confirmed before dispatch) and ink WhatsApp/FAQ CTA band. Empty CMS sections still hide/fall back gracefully.
+- **Header:** ink top bar (phone, hours, address from settings), sticky blurred header, navy logo tile with red dot, pill nav (active = ink pill), search/cart icon buttons, red cart badge, desktop "WhatsApp us" button (settings number only), polished mobile menu + search overlay.
+- **Homepage:** ink blueprint hero (CMS title/subtitle/button preserved; fallback hero same design) with Shop (red) / WhatsApp (green) / Compatibility CTAs, trust row (checked before dispatch, nationwide delivery, pay after confirm), decorative phone visual with floating tool/delivery cards when no CMS hero image; category tiles with rotating navy/blue/red icon chips; featured products with WhatsApp order buttons; services; testimonials only when CMS data exists; verified statistics only; new truthful "Order in three steps" section (delivery fee depends on size/quantity/location, confirmed before dispatch) and ink WhatsApp/FAQ CTA band. Empty CMS sections still hide/fall back gracefully.
 - **Products:** ink hero, search/sort/filter toolbar card, active-filter chips, sticky filters, skeleton grid, beautiful empty state, pagination, live count.
 - **Product card:** rounded-3xl, sale/featured/pre-order/out-of-stock badges, brand·category eyebrow, real stock line ("only N left" ≤5), display-font price, Add + WhatsApp buttons.
 - **Product detail:** breadcrumbs, gallery + thumbnails, price/discount pill, stock/SKU pills, purchase card (quantity, Add/Buy/Share), prefilled WhatsApp order, ink trust panel (delivery/payment/returns; invented warranty/dispatch claims removed — warranty row only from real product data), features, spec `<dl>`, related products.
@@ -22,7 +22,7 @@ Local only on branch `redesign` in `~/workspace/mekfidel-redesign`. Nothing depl
 - **Policies:** readable max-width typography, settings-driven content unchanged.
 - **Auth login / 404 / error:** branded ink panel/card, friendly recovery CTAs.
 - **Search:** matching hero, count pills, polished empty states.
-- **Admin:** light alignment only — ink sidebar, emerald active states, dashboard accents. No CMS workflow changes.
+- **Admin:** light alignment only — navy sidebar, blue active states, dashboard accents. No CMS workflow changes.
 - **Footer:** ink blueprint panel, brand block + WhatsApp CTA, Shop/Help columns, visit/call column from settings (address/phone/email/hours), CMS newsletter + extra sections preserved, policy links.
 
 All functionality preserved: CMS-driven content with Supabase-down fallbacks, cart, checkout totals/delivery/payment, notification hooks, metadata/titles, placeholder-number removal (WhatsApp CTAs hide without a real settings number). No fake products, testimonials, stats, or contact details added.
@@ -48,3 +48,8 @@ All functionality preserved: CMS-driven content with Supabase-down fallbacks, ca
 - Hero image of the shop/team/workbench (replaces the decorative phone visual automatically via CMS).
 - Blog cover images; testimonial permissions if they want reviews shown.
 - Bank transfer details + notification channel decisions (already tracked in admin checklist); custom domain + info@ email when client pays.
+
+
+## Brand correction (2026-12-29)
+
+Void confirmed Mekfidel brand colors are **blue (main), red, white** and the shop address is **Alaba, Lagos** (CMS). Palette re-themed accordingly (primary=royal blue `#2563EB`, ink=deep navy `#0A1830`, accent/secondary=red `#DC2626`); WhatsApp green retained only on WhatsApp buttons; semantic success/warning/star colors and CMS color-picker options unchanged. Address fallbacks now "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos" (exact address supplied by void). Same commit also fixes: sticky-header contrast (`bg-white/92` was not a Tailwind opacity step, so no background was generated when scrolled — now `bg-white/95`), footer copyright spacing, and order-notification emails/Telegram/webhook now include the full street address.

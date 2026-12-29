@@ -48,6 +48,7 @@ export async function PATCH(
             customerName: order.customer_name,
             customerPhone: order.customer_phone,
             customerEmail: order.customer_email,
+            customerAddress: order.customer_address,
             state: order.state,
             city: order.city,
             subtotal: order.subtotal ?? null,

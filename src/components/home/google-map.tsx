@@ -19,7 +19,7 @@ export function GoogleMapSection({
           <p className="section-subtitle mx-auto">
             {subtitle ||
               settings?.address ||
-              "Alaba International Market, Lagos"}
+              "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos"}
           </p>
         </div>
 
@@ -36,7 +36,7 @@ export function GoogleMapSection({
           ) : (
             <div className="p-8 text-center">
               <MapPin className="mx-auto mb-4 h-12 w-12 text-primary-600" />
-              <p>{settings?.address || "Contact the shop for directions"}</p>
+              <p>{settings?.address || "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos"}</p>
               <p className="mt-3 text-ink-500">{settings?.business_hours}</p>
             </div>
           )}

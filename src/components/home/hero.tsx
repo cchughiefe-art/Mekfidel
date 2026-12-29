@@ -28,7 +28,7 @@ export function HeroSection() {
               {settings?.homepage_hero_title || (
                 <>
                   Your Premium
-                  <span className="text-yellow-400"> Repair Tools</span>{" "}
+                  <span className="text-accent-400"> Repair Tools</span>{" "}
                   Destination
                 </>
               )}
@@ -99,7 +99,7 @@ export function HeroSection() {
                 <p className="text-xs text-gray-500">Latest Arrivals</p>
               </div>
               <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl p-4 shadow-xl">
-                <p className="text-2xl font-bold text-green-600">-30%</p>
+                <p className="text-2xl font-bold text-accent-600">-30%</p>
                 <p className="text-xs text-gray-500">Special Offer</p>
               </div>
             </div>

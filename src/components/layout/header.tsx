@@ -94,7 +94,7 @@ export function Header() {
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5 text-ink-200">
               <MapPin className="w-3.5 h-3.5 text-accent-400" />
-              {settings?.address || "Benin City, Edo State"}
+              {settings?.address || "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos"}
             </span>
           </div>
         </div>
@@ -104,7 +104,10 @@ export function Header() {
       <header
         className={cn(
           "sticky top-0 z-40 w-full transition-all duration-300",
-          isScrolled ? "bg-white/92 backdrop-blur-xl shadow-card border-b border-ink-100" : "bg-white border-b border-ink-100/70",
+          // NOTE: opacity modifier must be on Tailwind's 5-step scale
+          // (bg-white/92 generates no class, leaving the sticky header
+          // transparent over dark heroes/maps with unreadable dark text).
+          isScrolled ? "bg-white/95 backdrop-blur-xl shadow-card border-b border-ink-100" : "bg-white border-b border-ink-100/70",
         )}
       >
         <div className="container-custom">
