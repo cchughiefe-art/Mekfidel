@@ -76,7 +76,7 @@ export function ProductCard({
           )}
         </div>
         {product.availability === "pre_order" && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-amber-200">
+          <span className="absolute bottom-3 left-3 rounded-full bg-accent-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-800 ring-1 ring-accent-200">
             Pre-order
           </span>
         )}
@@ -121,9 +121,9 @@ export function ProductCard({
           className={cn(
             "flex items-center gap-1.5 text-xs font-semibold",
             product.availability === "pre_order"
-              ? "text-amber-700"
+              ? "text-accent-700"
               : inStock
-                ? "text-emerald-700"
+                ? "text-primary-700"
                 : "text-stone-400",
           )}
         >
@@ -132,9 +132,9 @@ export function ProductCard({
             className={cn(
               "h-1.5 w-1.5 rounded-full",
               product.availability === "pre_order"
-                ? "bg-amber-500"
+                ? "bg-accent-500"
                 : inStock
-                  ? "bg-emerald-500"
+                  ? "bg-primary-500"
                   : "bg-stone-300",
             )}
           />

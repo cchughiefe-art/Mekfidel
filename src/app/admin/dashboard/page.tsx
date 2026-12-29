@@ -87,7 +87,7 @@ export default function AdminDashboard() {
       title: "Total Orders",
       value: stats?.ordersCount || 0,
       icon: ShoppingCart,
-      color: "bg-green-50 text-green-600",
+      color: "bg-primary-50 text-primary-600",
     },
     {
       title: "Customers",
@@ -99,7 +99,7 @@ export default function AdminDashboard() {
       title: "Pending Orders",
       value: stats?.pendingOrders || 0,
       icon: AlertCircle,
-      color: "bg-yellow-50 text-yellow-600",
+      color: "bg-accent-50 text-accent-600",
     },
   ];
 

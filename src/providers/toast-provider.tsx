@@ -15,7 +15,7 @@ export function ToastProvider() {
         },
         success: {
           style: {
-            background: '#059669',
+            background: '#2563eb',
             color: 'white',
           },
         },

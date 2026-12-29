@@ -292,7 +292,7 @@ export default function CartPage() {
 
             {receipt.payment_method === "bank_transfer" &&
               settings?.bank_transfer_details && (
-                <div className="mt-6 rounded-3xl bg-amber-50 p-5 ring-1 ring-amber-200/70">
+                <div className="mt-6 rounded-3xl bg-primary-50 p-5 ring-1 ring-primary-200/70">
                   <p className="font-display font-bold text-ink-950">
                     Bank transfer details
                   </p>
@@ -555,9 +555,9 @@ export default function CartPage() {
                         </label>
                       );
                     })}
-                    <p className="flex items-start gap-2.5 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-stone-600 ring-1 ring-amber-200/70">
+                    <p className="flex items-start gap-2.5 rounded-2xl bg-primary-50 px-4 py-3.5 text-sm leading-relaxed text-stone-600 ring-1 ring-primary-200/70">
                       <Truck
-                        className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+                        className="mt-0.5 h-5 w-5 shrink-0 text-primary-600"
                         aria-hidden="true"
                       />
                       <span>

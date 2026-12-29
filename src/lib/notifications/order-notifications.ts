@@ -31,6 +31,7 @@ export interface OrderNotificationEvent {
   customerName?: string | null;
   customerPhone?: string | null;
   customerEmail?: string | null;
+  customerAddress?: string | null;
   state?: string | null;
   city?: string | null;
   subtotal?: number | null;
@@ -114,7 +115,10 @@ export function formatOrderNotification(event: OrderNotificationEvent): {
   if (event.customerName) lines.push(`Customer: ${event.customerName}`);
   if (event.customerPhone) lines.push(`Phone: ${event.customerPhone}`);
   if (event.customerEmail) lines.push(`Email: ${event.customerEmail}`);
-  const place = [event.city, event.state].filter(Boolean).join(", ");
+  const place = [event.customerAddress, event.city, event.state]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(", ");
   if (place) lines.push(`Delivery to: ${place}`);
   if (event.items && event.items.length > 0) {
     lines.push(
@@ -152,6 +156,7 @@ export function buildWebhookPayload(event: OrderNotificationEvent) {
       customer_name: event.customerName ?? null,
       customer_phone: event.customerPhone ?? null,
       customer_email: event.customerEmail ?? null,
+      customer_address: event.customerAddress ?? null,
       state: event.state ?? null,
       city: event.city ?? null,
       subtotal: event.subtotal ?? null,

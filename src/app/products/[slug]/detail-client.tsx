@@ -308,15 +308,15 @@ export default function ProductDetailPage({
             {/* Availability */}
             <div className="flex flex-wrap items-center gap-2">
               {product.availability === "pre_order" ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1.5 text-sm font-bold text-amber-800 ring-1 ring-amber-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-100 px-3.5 py-1.5 text-sm font-bold text-accent-800 ring-1 ring-accent-200">
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                    className="h-1.5 w-1.5 rounded-full bg-accent-500"
                   />
                   Pre-order: delivery date will be confirmed
                 </span>
               ) : inStock ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-sm font-bold text-emerald-700 ring-1 ring-emerald-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3.5 py-1.5 text-sm font-bold text-primary-700 ring-1 ring-primary-200">
                   <Check className="h-4 w-4" aria-hidden="true" /> In Stock
                 </span>
               ) : (
@@ -391,7 +391,7 @@ export default function ProductDetailPage({
                     className={`text-sm font-semibold ${
                       product.availability !== "pre_order" &&
                       product.stock <= 5
-                        ? "text-amber-700"
+                        ? "text-accent-700"
                         : "text-stone-400"
                     }`}
                   >
@@ -617,7 +617,7 @@ export default function ProductDetailPage({
                         </span>
                       )}
                       {rp.availability === "pre_order" && (
-                        <span className="absolute bottom-3 left-3 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
+                        <span className="absolute bottom-3 left-3 rounded-full bg-accent-100 px-3 py-1 text-xs font-bold text-accent-800 ring-1 ring-accent-200">
                           Pre-order
                         </span>
                       )}

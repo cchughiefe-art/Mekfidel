@@ -85,6 +85,7 @@ export async function POST(request: Request) {
           customerName: parsed.data.customer_name,
           customerPhone: parsed.data.customer_phone,
           customerEmail: parsed.data.customer_email,
+          customerAddress: parsed.data.customer_address,
           state: parsed.data.state,
           city: parsed.data.city,
           subtotal: order.subtotal ?? null,
