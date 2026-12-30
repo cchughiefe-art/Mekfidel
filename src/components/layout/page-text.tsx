@@ -20,7 +20,7 @@ export function PageText({ placement }: { placement: "top" | "bottom" }) {
   });
   if (error)
     return (
-      <p role="alert" className="container-custom py-4 text-sm text-gray-500">
+      <p role="alert" className="container-custom py-4 text-sm text-slate-600">
         Additional page text could not be loaded.
       </p>
     );

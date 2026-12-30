@@ -308,6 +308,7 @@ export default function NewProductPage() {
                 value={feature}
                 onChange={(e) => updateFeature(idx, e.target.value)}
                 className="input-field flex-1"
+                aria-label="Product feature"
                 placeholder="Enter a feature"
               />
               {features.length > 1 && (
@@ -337,6 +338,7 @@ export default function NewProductPage() {
                 value={specKeys[idx]}
                 onChange={(e) => handleSpecKeyChange(idx, e.target.value)}
                 className="input-field flex-1"
+                aria-label="Specification name"
                 placeholder="Spec name (e.g., Screen Size)"
               />
               <input
@@ -344,6 +346,7 @@ export default function NewProductPage() {
                 value={specVals[idx]}
                 onChange={(e) => handleSpecValChange(idx, e.target.value)}
                 className="input-field flex-1"
+                aria-label="Specification value"
                 placeholder="Spec value (e.g., 6.5 inch)"
               />
               {specKeys.length > 1 && (

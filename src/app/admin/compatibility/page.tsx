@@ -238,6 +238,7 @@ export default function AdminCompatibilityPage() {
           <label className="btn-outline text-sm cursor-pointer inline-flex items-center gap-2">
             <Upload className="w-4 h-4" /> Import CSV
             <input
+              aria-label="Import compatibility CSV"
               type="file"
               accept=".csv"
               className="hidden"
@@ -276,29 +277,29 @@ export default function AdminCompatibilityPage() {
         </Button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="bg-gray-50">
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Brand
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Model
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Series
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Screen Code
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Manuf. Model
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Compatible With
               </th>
-              <th className="text-right px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-right px-6 py-4 text-sm font-semibold">
                 Actions
               </th>
             </tr>

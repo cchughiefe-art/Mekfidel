@@ -10,9 +10,8 @@ const eslintConfig = defineConfig([
     plugins: { "unused-imports": unusedImports },
     rules: {
       "unused-imports/no-unused-imports": "error",
-      // The legacy CMS still has loosely typed Supabase response handlers.
-      // Keep these visible during migration without blocking production builds.
-      "@typescript-eslint/no-explicit-any": "warn",
+      // The codebase currently has zero explicit `any`; keep it that way.
+      "@typescript-eslint/no-explicit-any": "error",
     },
   },
   // Override default ignores of eslint-config-next.

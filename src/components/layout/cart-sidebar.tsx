@@ -39,14 +39,14 @@ export function CartSidebar() {
         {/* Items */}
         <div className="flex-1 overflow-y-auto p-6">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center">
-              <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-                <ShoppingBag className="w-10 h-10 text-gray-400" />
+            <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-slate-50/60 px-6 py-12 text-center">
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100">
+                <ShoppingBag className="h-10 w-10" aria-hidden="true" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-1">
+              <h3 className="mb-1 text-lg font-bold text-slate-900">
                 Your cart is empty
               </h3>
-              <p className="text-gray-500 text-sm mb-6">
+              <p className="mb-6 max-w-xs text-sm leading-relaxed text-slate-600">
                 Add some products to get started.
               </p>
               <Button variant="primary" onClick={closeCart}>
@@ -58,17 +58,20 @@ export function CartSidebar() {
               {items.map((item) => (
                 <div
                   key={item.product.id}
-                  className="flex gap-4 p-3 rounded-xl bg-gray-50"
+                  className="flex gap-4 rounded-2xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100"
                 >
-                  <div className="w-20 h-20 rounded-xl bg-gray-200 overflow-hidden flex-shrink-0">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
                     {item.product.images?.[0] ? (
                       <OptimizedImage
                         src={item.product.images[0]}
                         alt={item.product.name}
+                        width={160}
+                        height={160}
+                        sizes="80px"
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                      <div className="w-full h-full flex items-center justify-center text-gray-600">
                         <ShoppingBag className="w-6 h-6" />
                       </div>
                     )}
@@ -77,15 +80,15 @@ export function CartSidebar() {
                     <Link
                       href={`/products/${item.product.slug}`}
                       onClick={closeCart}
-                      className="font-medium text-gray-900 hover:text-blue-600 transition-colors line-clamp-1"
+                      className="line-clamp-1 font-semibold text-slate-900 transition-colors hover:text-blue-700"
                     >
                       {item.product.name}
                     </Link>
-                    <p className="text-sm text-gray-500 mt-0.5">
+                    <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-600">
                       {formatPrice(item.product.price)}
                     </p>
                     <div className="flex items-center justify-between mt-2">
-                      <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
+                      <div className="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
                         <button
                           onClick={() => {
                             if (item.quantity <= 1) {
@@ -97,20 +100,20 @@ export function CartSidebar() {
                               );
                             }
                           }}
-                          className="p-1.5 hover:bg-gray-100 transition-colors"
-                          aria-label="Decrease quantity"
+                          className="flex h-9 w-9 items-center justify-center text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                          aria-label={`Decrease quantity of ${item.product.name}`}
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="px-3 text-sm font-medium min-w-[24px] text-center">
+                        <span className="min-w-[28px] px-1 text-center text-sm font-bold tabular-nums" aria-live="polite">
                           {item.quantity}
                         </span>
                         <button
                           onClick={() =>
                             updateQuantity(item.product.id, item.quantity + 1)
                           }
-                          className="p-1.5 hover:bg-gray-100 transition-colors"
-                          aria-label="Increase quantity"
+                          className="flex h-9 w-9 items-center justify-center text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                          aria-label={`Increase quantity of ${item.product.name}`}
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -120,8 +123,8 @@ export function CartSidebar() {
                           removeItem(item.product.id);
                           toast.success("Item removed from cart");
                         }}
-                        className="p-1.5 hover:bg-red-50 rounded-lg transition-colors text-gray-400 hover:text-red-500"
-                        aria-label="Remove item"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-700"
+                        aria-label={`Remove ${item.product.name} from cart`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -135,15 +138,16 @@ export function CartSidebar() {
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="border-t border-gray-100 p-6 space-y-4">
+          <div className="-mx-5 -mb-5 mt-2 space-y-4 border-t border-slate-100 bg-slate-50/70 p-6 sm:-mx-6 sm:-mb-6">
             <div className="flex items-center justify-between">
-              <span className="text-gray-600">Subtotal</span>
-              <span className="text-xl font-bold text-gray-900">
+              <span className="font-medium text-slate-600">Subtotal</span>
+              <span className="text-xl font-bold tabular-nums text-slate-900">
                 {formatPrice(totalPrice)}
               </span>
             </div>
-            <p className="text-xs text-gray-400">
-              Delivery cost confirmed by our team before payment
+            <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-relaxed text-blue-900 ring-1 ring-inset ring-blue-100">
+              Delivery is confirmed by size, quantity and location — no
+              delivery payment is taken until you agree to the fee.
             </p>
             <Button
               variant="primary"

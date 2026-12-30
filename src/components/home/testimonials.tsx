@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Star, Quote } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { Spinner } from "@/components/ui/spinner";
 import type { Testimonial } from "@/types";
 
 export function Testimonials({
@@ -19,7 +18,8 @@ export function Testimonials({
         .from("testimonials")
         .select("*")
         .eq("is_published", true)
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .limit(12);
       if (queryError1) throw queryError1;
       return (data || []) as Testimonial[];
     },
@@ -27,12 +27,17 @@ export function Testimonials({
   });
 
   const displayTestimonials = testimonials || [];
+  // Only render when the CMS actually has published testimonials — never
+  // invent reviews. OWNER: verify every testimonial in Admin →
+  // Testimonials is a real customer quote before publishing it; seeded or
+  // placeholder reviews must be removed/unpublished there.
   if (!isLoading && !displayTestimonials.length) return null;
 
   return (
     <section className="section-padding">
       <div className="container-custom">
-        <div className="text-center mb-16">
+        <div className="mb-12 text-center">
+          <p className="eyebrow eyebrow-center mb-3">Customer reviews</p>
           <h2 className="section-title">{title || "What Our Customers Say"}</h2>
           <p className="section-subtitle mx-auto">
             {subtitle || "Reviews shared by our customers."}
@@ -40,41 +45,44 @@ export function Testimonials({
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-12">
-            <Spinner size="lg" />
+          <div className="grid min-h-[240px] gap-8 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="skeleton min-h-[220px]" />
+            ))}
+            <span className="sr-only">Loading testimonials…</span>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {displayTestimonials.map((testimonial, index) => (
               <div
                 key={testimonial.id}
-                className="card p-8 relative card-hover"
+                className="card card-hover relative overflow-hidden p-7 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-blue-600 before:to-red-600"
                 style={{ animationDelay: `${index * 150}ms` }}
               >
-                <Quote className="w-10 h-10 text-blue-100 absolute top-6 right-6" />
-                <div className="flex gap-1 mb-4">
+                <Quote className="absolute right-6 top-6 h-10 w-10 text-blue-100" aria-hidden="true" />
+                <div className="flex gap-1 mb-4" role="img" aria-label={`Rated ${testimonial.rating || 5} out of 5`}>
                   {Array.from({ length: testimonial.rating || 5 }).map(
                     (_, i) => (
                       <Star
                         key={i}
-                        className="w-5 h-5 fill-yellow-400 text-yellow-400"
+                        className="h-5 w-5 fill-amber-400 text-amber-500"
                       />
                     ),
                   )}
                 </div>
-                <p className="text-gray-600 leading-relaxed mb-6 relative z-10">
+                <p className="relative z-10 mb-6 leading-relaxed text-slate-700">
                   &ldquo;{testimonial.content}&rdquo;
                 </p>
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-700 text-lg font-bold text-white" aria-hidden="true">
                     {testimonial.name.charAt(0)}
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900">
+                    <p className="font-bold text-slate-900">
                       {testimonial.name}
                     </p>
                     {testimonial.role && (
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-slate-600">
                         {testimonial.role}
                       </p>
                     )}

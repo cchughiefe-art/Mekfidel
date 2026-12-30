@@ -4,6 +4,7 @@ import { OptimizedImage } from "@/components/ui/optimized-image";
 import { searchTerm } from "@/lib/utils/safe-content";
 
 import { useState } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -20,22 +21,23 @@ export default function AdminProductsPage() {
   const supabase = createClient();
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [deleteTarget, setDeleteTarget] = useState<{
     id: string;
     name: string;
   } | null>(null);
 
   const { data: products, isLoading } = useQuery({
-    queryKey: ["admin-products", searchQuery, page],
+    queryKey: ["admin-products", debouncedSearch, page],
     queryFn: async () => {
       let query = supabase
         .from("products")
         .select("*, category:categories(name), brand:brands(name)")
         .order("created_at", { ascending: false });
 
-      if (searchQuery) {
+      if (debouncedSearch) {
         query = query.or(
-          `name.ilike.%${searchTerm(searchQuery)}%,sku.ilike.%${searchTerm(searchQuery)}%`,
+          `name.ilike.%${searchTerm(debouncedSearch)}%,sku.ilike.%${searchTerm(debouncedSearch)}%`,
         );
       }
 
@@ -87,30 +89,30 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <div className="overflow-x-auto">
-          <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <div className="overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+          <table className="w-full min-w-[640px]">
             <thead>
               <tr className="bg-gray-50">
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Product
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Category
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Brand
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Price
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Stock
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Status
                 </th>
-                <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                   Actions
                 </th>
               </tr>
@@ -133,7 +135,7 @@ export default function AdminProductsPage() {
                   <tr key={product.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-gray-100 overflow-x-auto flex-shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-gray-100 overflow-x-auto flex-shrink-0" tabIndex={0} aria-label="Scrollable table">
                           {product.images?.[0] ? (
                             <OptimizedImage
                               src={product.images[0]}

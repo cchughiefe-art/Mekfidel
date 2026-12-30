@@ -1,7 +1,6 @@
 "use client";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 
-import { Modal } from "@/components/ui/modal";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,7 +18,17 @@ import {
   Smartphone,
   ChevronRight,
   Phone,
+  Clock,
+  MapPin,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { fetchWithTimeout } from "@/lib/site/fetch-timeout";
+
+// Search overlay is code-split: only loaded when a visitor opens search.
+const SearchOverlay = dynamic(
+  () => import("./search-overlay").then((m) => m.SearchOverlay),
+  { ssr: false },
+);
 
 const defaultNavigation = [
   { name: "Home", href: "/" },
@@ -42,7 +51,11 @@ export function Header() {
   const { data: menu } = useQuery({
     queryKey: ["public-navigation"],
     queryFn: async () => {
-      const response = await fetch("/api/navigation?location=header");
+      const response = await fetchWithTimeout(
+        "/api/navigation?location=header",
+        {},
+        8000,
+      );
       if (!response.ok) throw new Error("Navigation unavailable");
       return response.json();
     },
@@ -71,25 +84,32 @@ export function Header() {
   return (
     <>
       {/* Top Bar */}
-      <div className="hidden lg:block bg-gray-900 text-white text-sm">
-        <div className="container-custom flex items-center justify-between py-2">
+      <div className="hidden bg-navy-950 text-sm text-white lg:block">
+        <div className="container-custom flex items-center justify-between gap-6 py-2">
           <div className="flex items-center gap-6">
             {telLink(settings?.phone) && (
               <>
                 <a
                   href={telLink(settings?.phone)!}
-                  className="flex items-center gap-1.5 hover:text-blue-300 transition-colors"
+                  className="flex items-center gap-1.5 font-medium transition-colors hover:text-blue-200"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   {displayPhone(settings?.phone)}
                 </a>
-                <span className="text-gray-500">|</span>
+                <span className="h-4 w-px bg-white/20" aria-hidden="true" />
               </>
             )}
-            <span>{settings?.business_hours || "Mon - Sat: 8AM - 6PM"}</span>
+            <span className="flex items-center gap-1.5 text-slate-200"><Clock className="h-3.5 w-3.5 text-blue-300" aria-hidden="true" />{settings?.business_hours || "Mon - Sat: 8AM - 6PM"}</span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-gray-400">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="flex min-w-0 items-center gap-1.5 text-slate-200">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
+              <span className="truncate">
+                {settings?.address ||
+                  "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos"}
+              </span>
+            </span>
+            <span className="hidden shrink-0 font-semibold text-white xl:block">
               {settings?.company_name || "Mekfidel Communication Ltd"}
             </span>
           </div>
@@ -99,37 +119,43 @@ export function Header() {
       {/* Main Header */}
       <header
         className={cn(
-          "sticky top-0 z-40 w-full transition-all duration-300",
-          isScrolled ? "bg-white/95 backdrop-blur-md shadow-sm" : "bg-white",
+          "sticky top-0 z-40 w-full border-b transition duration-300",
+          isScrolled
+            ? "border-slate-200/80 bg-white/95 shadow-header backdrop-blur-md"
+            : "border-transparent bg-white",
         )}
       >
         <div className="container-custom">
           <div className="flex items-center justify-between h-16 lg:h-20">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link href="/" className="group flex shrink-0 items-center gap-3" aria-label="Mekfidel home">
               {settings?.logo ? (
                 <OptimizedImage
                   src={settings.logo}
                   alt={settings.company_name || "Mekfidel"}
-                  className="w-10 h-10 rounded-xl object-contain"
+                  width={80}
+                  height={80}
+                  sizes="40px"
+                  className="h-11 w-11 rounded-xl object-contain ring-1 ring-slate-200"
                 />
               ) : (
-                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
-                  <Smartphone className="w-6 h-6 text-white" />
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-blue-600 shadow-cta transition-transform duration-300 group-hover:-translate-y-0.5">
+                  <Smartphone className="h-6 w-6 text-white" aria-hidden="true" />
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" aria-hidden="true" />
                 </div>
               )}
               <div>
-                <span className="text-lg font-bold text-gray-900 block leading-tight">
+                <span className="block text-xl font-bold leading-tight tracking-tight text-slate-900">
                   Mekfidel
                 </span>
-                <span className="text-[10px] text-gray-500 block leading-tight tracking-wider uppercase">
+                <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.22em] text-blue-700">
                   Communication
                 </span>
               </div>
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden xl:flex items-center gap-1">
+            <nav aria-label="Primary" className="hidden xl:flex items-center gap-1">
               {navigation.map(
                 (item: {
                   name: string;
@@ -147,10 +173,10 @@ export function Header() {
                       rel={item.is_new_tab ? "noopener noreferrer" : undefined}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className={cn(
-                        "px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                        "relative px-3 py-2.5 rounded-lg text-sm font-semibold transition duration-200 after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-red-600 after:transition-transform after:duration-200",
                         isActive
-                          ? "text-blue-600 bg-blue-50"
-                          : "text-gray-600 hover:text-blue-600 hover:bg-blue-50",
+                          ? "bg-blue-50 text-blue-700 after:scale-x-100"
+                          : "text-slate-600 after:scale-x-0 hover:bg-slate-50 hover:text-blue-700 hover:after:scale-x-100",
                       )}
                     >
                       {item.name}
@@ -164,20 +190,20 @@ export function Header() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-transparent transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-100"
                 aria-label="Search"
               >
-                <Search className="w-5 h-5 text-gray-600" />
+                <Search className="h-5 w-5" aria-hidden="true" />
               </button>
 
               <button
                 onClick={openCart}
-                className="relative p-2.5 hover:bg-gray-100 rounded-xl transition-colors"
+                className="relative flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-transparent transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-100"
                 aria-label={`Cart with ${totalItems} items`}
               >
-                <ShoppingCart className="w-5 h-5 text-gray-600" />
+                <ShoppingCart className="h-5 w-5" aria-hidden="true" />
                 {totalItems > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-red-600 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-white">
                     {totalItems > 99 ? "99+" : totalItems}
                   </span>
                 )}
@@ -186,13 +212,14 @@ export function Header() {
               {/* Mobile Menu Toggle */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="xl:hidden p-2.5 hover:bg-gray-100 rounded-xl transition-colors"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 ring-1 ring-slate-200 transition hover:bg-blue-50 hover:text-blue-700 xl:hidden"
                 aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isMobileMenuOpen}
               >
                 {isMobileMenuOpen ? (
-                  <X className="w-5 h-5 text-gray-600" />
+                  <X className="h-5 w-5" aria-hidden="true" />
                 ) : (
-                  <Menu className="w-5 h-5 text-gray-600" />
+                  <Menu className="h-5 w-5" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -208,8 +235,8 @@ export function Header() {
               : "max-h-0 opacity-0",
           )}
         >
-          <div className="container-custom pb-4 border-t border-gray-100 pt-2">
-            <nav className="space-y-1">
+          <div className="container-custom border-t border-slate-100 bg-white pb-5 pt-3">
+            <nav aria-label="Mobile" className="space-y-1">
               {navigation.map(
                 (item: {
                   name: string;
@@ -225,14 +252,14 @@ export function Header() {
                       rel={item.is_new_tab ? "noopener noreferrer" : undefined}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className={cn(
-                        "flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all",
+                        "flex min-h-[48px] items-center justify-between rounded-xl border-l-4 px-4 py-3 text-sm font-semibold transition",
                         isActive
-                          ? "text-blue-600 bg-blue-50"
-                          : "text-gray-600 hover:bg-gray-50",
+                          ? "border-red-600 bg-blue-50 text-blue-700"
+                          : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-blue-700",
                       )}
                     >
                       {item.name}
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </Link>
                   );
                 },
@@ -245,166 +272,5 @@ export function Header() {
       {/* Search Overlay */}
       {isSearchOpen && <SearchOverlay onClose={() => setIsSearchOpen(false)} />}
     </>
-  );
-}
-
-function SearchOverlay({ onClose }: { onClose: () => void }) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{
-    products: Array<{
-      id: string;
-      slug: string;
-      name: string;
-      price: number;
-      images: string[];
-      category?: { name: string };
-    }>;
-    posts: Array<{ id: string; slug: string; title: string; excerpt?: string }>;
-  }>({ products: [], posts: [] });
-  const [loading, setLoading] = useState(false);
-  const [searchError, setSearchError] = useState("");
-
-  useEffect(() => {
-    if (query.length < 2) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      setSearchError("");
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Search failed");
-        if (!controller.signal.aborted) setResults(data);
-      } catch {
-        if (!controller.signal.aborted) {
-          setSearchError("Search could not be loaded. Try again.");
-          setResults({ products: [], posts: [] });
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }, 300);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
-
-  const visibleResults =
-    query.length >= 2 ? results : { products: [], posts: [] };
-
-  return (
-    <Modal
-      isOpen={true}
-      onClose={onClose}
-      title="Search the website"
-      size="full"
-    >
-      <div className="p-4 border-b border-gray-100">
-        <div className="flex items-center gap-3">
-          <Search className="w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search products and blog"
-            placeholder="Search products and blog…"
-            className="flex-1 text-lg outline-none bg-transparent"
-            autoFocus
-          />
-          <button
-            aria-label="Close search"
-            onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-      <div className="max-h-96 overflow-y-auto p-4">
-        {searchError && (
-          <p role="alert" className="text-sm text-red-600">
-            {searchError}
-          </p>
-        )}
-        {loading && (
-          <div className="flex justify-center py-8">
-            <div className="animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full" />
-          </div>
-        )}
-        {!loading &&
-          !searchError &&
-          visibleResults.products.length === 0 &&
-          visibleResults.posts.length === 0 &&
-          query.length >= 2 && (
-            <p className="text-center text-gray-500 py-8">
-              No results found for &quot;{query}&quot;
-            </p>
-          )}
-        {visibleResults.products.length > 0 && (
-          <div className="mb-6">
-            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-              Products
-            </h4>
-            <div className="space-y-2">
-              {visibleResults.products.map((product) => (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.slug}`}
-                  onClick={onClose}
-                  className="flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 transition-colors"
-                >
-                  <div className="w-12 h-12 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden">
-                    {product.images?.[0] ? (
-                      <OptimizedImage
-                        src={product.images[0]}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400">
-                        <Smartphone className="w-5 h-5" />
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-900">{product.name}</p>
-                    <p className="text-sm text-gray-500">
-                      ₦{product.price?.toLocaleString()}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-        {visibleResults.posts.length > 0 && (
-          <div>
-            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-              Blog Posts
-            </h4>
-            <div className="space-y-2">
-              {visibleResults.posts.map((post) => (
-                <Link
-                  key={post.id}
-                  href={`/blog/${post.slug}`}
-                  onClick={onClose}
-                  className="block p-2 rounded-xl hover:bg-gray-50 transition-colors"
-                >
-                  <p className="font-medium text-gray-900">{post.title}</p>
-                  <p className="text-sm text-gray-500">{post.excerpt}</p>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </Modal>
   );
 }

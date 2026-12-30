@@ -205,9 +205,9 @@ mekfidel/
 │   ├── providers/                 # React context providers
 │   └── types/                     # TypeScript definitions
 │       └── index.ts                # All CMS types
-├── sql/
-│   └── cms_migration.sql           # CMS database migration
-├── supabase_sql_editor.sql        # 🔥 Complete SQL for Supabase
+├── sql/                           # Archived legacy SQL (do not apply)
+├── supabase/migrations/           # Canonical schema migrations
+├── supabase_sql_editor.sql        # Legacy bootstrap for new projects only
 ├── CHANGELOG.md                    # Version history
 ├── CMS_SETUP.md                    # CMS usage guide
 ├── DEPLOYMENT_GUIDE.md             # Deployment instructions
@@ -256,9 +256,10 @@ cp .env.example .env.local
 
 ### Database Setup
 
-1. Go to your Supabase project → SQL Editor
-2. Copy the entire contents of `supabase_sql_editor.sql`
-3. Paste and execute (this creates all tables, indexes, RLS policies, and seed data)
+See `DATABASE_SETUP.md`: bootstrap a new project with
+`supabase_sql_editor.sql` once, then apply every file in
+`supabase/migrations/` in filename order. Migrations are the canonical
+schema path; `database.sql` and `sql/` are archived.
 
 ### Run Development Server
 
@@ -283,17 +284,11 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ## Database Setup
 
-### Option 1: Supabase SQL Editor (Recommended)
-
-The `supabase_sql_editor.sql` file contains the complete database schema and is designed to be executed in one step:
-
-1. Open Supabase Dashboard → SQL Editor
-2. Copy all contents from `supabase_sql_editor.sql`
-3. Click **Run**
-
-### Option 2: Migration Files
-
-For incremental updates, use `sql/cms_migration.sql` which adds only the CMS tables to an existing database.
+Canonical setup is documented in `DATABASE_SETUP.md`: legacy bootstrap
+(`supabase_sql_editor.sql`) once for a brand-new project, then all
+`supabase/migrations/*.sql` in filename order. Verify with
+`docs/DB-VERIFICATION.sql`. Do not apply `database.sql` or `sql/*` to
+production.
 
 ### Database Tables
 
@@ -623,7 +618,7 @@ Icons are stored by name only (no React components):
 | `CHANGELOG.md`            | Version history and changes       |
 | `CMS_SETUP.md`            | CMS configuration and usage guide |
 | `DEPLOYMENT_GUIDE.md`     | Deployment instructions           |
-| `supabase_sql_editor.sql` | Complete database SQL             |
+| `DATABASE_SETUP.md`       | Canonical database setup          |
 
 ---
 
@@ -639,7 +634,7 @@ Private — All rights reserved. Mekfidel Communication Ltd.
 
 ## Audit remediation setup (October 2026)
 
-After the base schema and CMS tables, apply `sql/ai_cms_assistant.sql`, then the SQL in `supabase/migrations/20261008075452_transactional_admin_orders.sql`. This migration adds atomic checkout, inventory reservations, lifecycle protection, request limits, private newsletter subscriptions and transactional manual/AI change history. Browser writes are disabled; use the admin API. Existing orders are not retroactively reserved.
+Apply every migration in `supabase/migrations/` in filename order (see `DATABASE_SETUP.md`), ending with `20261230000000_fix_all_audit.sql`: private settings column grants, payment/delivery fields with `update_order_payment`, 48-hour pending-order reservation expiry, notification outbox, newsletter double opt-in and administrator-only RLS for orders/customers/settings/profiles. Browser writes are disabled; use the admin API.
 
 Configure `SUPABASE_SERVICE_ROLE_KEY` on the server. For the assistant, configure `GROQ_API_KEY` and/or `GEMINI_API_KEY`. Optional models are `GROQ_MODEL` (default `openai/gpt-oss-20b`) and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`). Automatic mode tries Groq then Gemini. Provider free quotas and availability depend on the account; exhaustion displays an error and leaves manual controls usable. Never put these keys in a `NEXT_PUBLIC_` variable.
 

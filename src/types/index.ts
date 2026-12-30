@@ -187,13 +187,17 @@ export interface FAQItem {
 export interface Testimonial {
   id: string;
   created_at: string;
+  updated_at: string;
   name: string;
   role?: string;
   company?: string;
   content: string;
   rating: number;
   image?: string;
+  avatar?: string;
   is_published: boolean;
+  is_featured: boolean;
+  sort_order: number;
 }
 
 export interface Service {
@@ -384,31 +388,8 @@ export interface AboutValue {
   icon_color?: string;
 }
 
-// Extended Testimonial with sorting
-export interface Testimonial {
-  id: string;
-  created_at: string;
+// FAQ is the CMS row shape; FAQItem above is the same record.
+export type FAQ = Omit<FAQItem, "order"> & {
   updated_at: string;
-  name: string;
-  role?: string;
-  company?: string;
-  content: string;
-  rating: number;
-  image?: string;
-  avatar?: string;
-  is_published: boolean;
-  is_featured: boolean;
   sort_order: number;
-}
-
-// Extended FAQ with sorting
-export interface FAQ {
-  id: string;
-  created_at: string;
-  updated_at: string;
-  question: string;
-  answer: string;
-  category?: string;
-  is_published: boolean;
-  sort_order: number;
-}
+};

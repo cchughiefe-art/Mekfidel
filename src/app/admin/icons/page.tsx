@@ -5,6 +5,7 @@ import { deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { saveAdminRecord } from "@/lib/utils/admin-actions";
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export default function AdminIconsPage() {
   const [activeTab, setActiveTab] = useState<"browse" | "uploaded">("browse");
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [copiedIcon, setCopiedIcon] = useState<string | null>(null);
 
   // Upload form
@@ -42,10 +44,13 @@ export default function AdminIconsPage() {
     queryFn: async () => {
       const { data, error: queryError1 } = await supabase
         .from("uploaded_icons")
-        .select("*")
-        .order("usage_count", { ascending: false });
+        // svg_content is heavy: omit it from the list; previews fetch only
+        // the current page's SVGs below.
+        .select("id,name,slug,tags,usage_count,width,height,created_at")
+        .order("usage_count", { ascending: false })
+        .range(0, 499);
       if (queryError1) throw queryError1;
-      return (data || []) as UploadedIcon[];
+      return (data || []) as Omit<UploadedIcon, "svg_content">[];
     },
   });
 
@@ -96,24 +101,37 @@ export default function AdminIconsPage() {
   };
 
   const filteredAvailableIcons = useMemo(() => {
-    if (!search.trim()) return availableIcons.slice(0, 100); // Show first 100
+    if (!debouncedSearch.trim()) return availableIcons.slice(0, 100); // Show first 100
     return availableIcons.filter((name) =>
-      name.toLowerCase().includes(search.toLowerCase()),
+      name.toLowerCase().includes(debouncedSearch.toLowerCase()),
     );
-  }, [search]);
+  }, [debouncedSearch]);
 
   const filteredUploadedIcons = useMemo(() => {
     if (!uploadedIcons) return [];
-    if (!search.trim()) return uploadedIcons;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return uploadedIcons;
+    const q = debouncedSearch.toLowerCase();
     return uploadedIcons.filter(
       (icon) =>
         icon.name.toLowerCase().includes(q) ||
         icon.slug.toLowerCase().includes(q) ||
         icon.tags.some((t) => t.toLowerCase().includes(q)),
     );
-  }, [uploadedIcons, search]);
+  }, [uploadedIcons, debouncedSearch]);
   const paged = usePagedList(filteredUploadedIcons, 24);
+  const pageIconIds = paged.pageItems.map((icon) => icon.id);
+  const { data: pageSvgs } = useQuery({
+    queryKey: ["admin-uploaded-icon-svgs", pageIconIds.join(",")],
+    enabled: pageIconIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("uploaded_icons")
+        .select("id,svg_content")
+        .in("id", pageIconIds);
+      if (error) throw error;
+      return Object.fromEntries((data || []).map((row) => [row.id, row.svg_content]));
+    },
+  });
 
   return (
     <div className="space-y-6">
@@ -207,7 +225,7 @@ export default function AdminIconsPage() {
 
       {/* Uploaded Icons Tab */}
       {activeTab === "uploaded" && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
           {uploadedLoading ? (
             <div className="py-20">
               <Spinner />
@@ -218,25 +236,25 @@ export default function AdminIconsPage() {
               description="Upload your first SVG icon"
             />
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="bg-gray-50">
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Preview
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Name
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Slug
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Tags
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Usage
                   </th>
-                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                     Actions
                   </th>
                 </tr>
@@ -248,7 +266,10 @@ export default function AdminIconsPage() {
                       <IconRenderer
                         library="uploaded"
                         iconName={icon.name}
-                        svgContent={icon.svg_content}
+                        svgContent={
+                          pageSvgs?.[icon.id] ??
+                          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#e5e7eb"/></svg>'
+                        }
                         size={48}
                       />
                     </td>
@@ -327,10 +348,10 @@ export default function AdminIconsPage() {
             placeholder="e.g., Brand Logo"
           />
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="icons-svg-content-1" className="block text-sm font-medium text-gray-700">
               SVG Content
             </label>
-            <textarea
+            <textarea id="icons-svg-content-1"
               value={svgContent}
               onChange={(e) => setSvgContent(e.target.value)}
               placeholder="<svg>...</svg>"

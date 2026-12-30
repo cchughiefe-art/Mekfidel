@@ -3,6 +3,7 @@ import { reorderAdminRecords } from "@/lib/utils/admin-actions";
 import { saveAdminRecord, deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export default function AdminNavigationPage() {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<NavigationItem | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [filterLocation, setFilterLocation] = useState<
     NavigationLocation | "all"
   >("all");
@@ -62,7 +64,8 @@ export default function AdminNavigationPage() {
         .from("navigation_items")
         .select("*")
         .order("location")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499);
       if (queryError1) throw queryError1;
       return (data || []) as NavigationItem[];
     },
@@ -204,15 +207,15 @@ export default function AdminNavigationPage() {
     if (filterLocation !== "all") {
       items = items.filter((n) => n.location === filterLocation);
     }
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.toLowerCase();
       items = items.filter(
         (n) =>
           n.label.toLowerCase().includes(q) || n.url.toLowerCase().includes(q),
       );
     }
     return items;
-  }, [navItems, filterLocation, search]);
+  }, [navItems, filterLocation, debouncedSearch]);
 
   const groupedItems = useMemo(() => {
     const groups: Record<NavigationLocation, NavigationItem[]> = {
@@ -250,6 +253,7 @@ export default function AdminNavigationPage() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
+            aria-label="Search navigation"
             type="text"
             placeholder="Search navigation..."
             value={search}
@@ -257,7 +261,7 @@ export default function AdminNavigationPage() {
             className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        <select
+        <select aria-label="Filter by location"
           value={filterLocation}
           onChange={(e) =>
             setFilterLocation(e.target.value as NavigationLocation | "all")
@@ -298,22 +302,22 @@ export default function AdminNavigationPage() {
                     {locInfo?.label || loc}
                   </h3>
                 </div>
-                <table className="w-full">
+                <table className="w-full min-w-[640px]">
                   <thead>
                     <tr className="bg-gray-50/50">
-                      <th className="text-left px-6 py-3 text-sm font-semibold text-gray-600 w-24">
+                      <th scope="col" className="text-left px-6 py-3 text-sm font-semibold text-gray-600 w-24">
                         Order
                       </th>
-                      <th className="text-left px-6 py-3 text-sm font-semibold text-gray-600">
+                      <th scope="col" className="text-left px-6 py-3 text-sm font-semibold text-gray-600">
                         Label
                       </th>
-                      <th className="text-left px-6 py-3 text-sm font-semibold text-gray-600">
+                      <th scope="col" className="text-left px-6 py-3 text-sm font-semibold text-gray-600">
                         URL
                       </th>
-                      <th className="text-left px-6 py-3 text-sm font-semibold text-gray-600 w-24">
+                      <th scope="col" className="text-left px-6 py-3 text-sm font-semibold text-gray-600 w-24">
                         Status
                       </th>
-                      <th className="text-right px-6 py-3 text-sm font-semibold text-gray-600 w-32">
+                      <th scope="col" className="text-right px-6 py-3 text-sm font-semibold text-gray-600 w-32">
                         Actions
                       </th>
                     </tr>
@@ -412,10 +416,10 @@ export default function AdminNavigationPage() {
       >
         <div className="space-y-5">
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="navigation-location-1" className="block text-sm font-medium text-gray-700">
               Location
             </label>
-            <select
+            <select id="navigation-location-1"
               value={location}
               onChange={(e) =>
                 setLocation(e.target.value as NavigationLocation)
@@ -442,10 +446,10 @@ export default function AdminNavigationPage() {
             placeholder="e.g., /products"
           />
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="navigation-icon-optional-2" className="block text-sm font-medium text-gray-700">
               Icon (Optional)
             </label>
-            <select
+            <select id="navigation-icon-optional-2"
               value={iconName}
               onChange={(e) => setIconName(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -466,10 +470,10 @@ export default function AdminNavigationPage() {
               onChange={(e) => setSortOrder(parseInt(e.target.value) || 0)}
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="navigation-status-3" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
-              <select
+              <select id="navigation-status-3"
                 value={isActive ? "true" : "false"}
                 onChange={(e) => setIsActive(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"

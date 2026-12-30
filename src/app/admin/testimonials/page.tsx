@@ -5,6 +5,7 @@ import { reorderAdminRecords } from "@/lib/utils/admin-actions";
 import { saveAdminRecord, deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export default function AdminTestimonialsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Testimonial | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
 
   // Form state
   const [name, setName] = useState("");
@@ -55,7 +57,8 @@ export default function AdminTestimonialsPage() {
       const { data, error: queryError1 } = await supabase
         .from("testimonials")
         .select("*")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499);
       if (queryError1) throw queryError1;
       return (data || []) as Testimonial[];
     },
@@ -199,15 +202,15 @@ export default function AdminTestimonialsPage() {
 
   const filteredTestimonials = useMemo(() => {
     if (!testimonials) return [];
-    if (!search.trim()) return testimonials;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return testimonials;
+    const q = debouncedSearch.toLowerCase();
     return testimonials.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
         t.content.toLowerCase().includes(q) ||
         t.company?.toLowerCase().includes(q),
     );
-  }, [testimonials, search]);
+  }, [testimonials, debouncedSearch]);
   const paged = usePagedList(filteredTestimonials, 24);
 
   return (
@@ -229,6 +232,7 @@ export default function AdminTestimonialsPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
         <input
+          aria-label="Search testimonials"
           type="text"
           placeholder="Search testimonials..."
           value={search}
@@ -238,7 +242,7 @@ export default function AdminTestimonialsPage() {
       </div>
 
       {/* Testimonials List */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
         {isLoading ? (
           <div className="py-20">
             <Spinner />
@@ -249,25 +253,25 @@ export default function AdminTestimonialsPage() {
             description="Add your first testimonial"
           />
         ) : (
-          <table className="w-full">
+          <table className="w-full min-w-[640px]">
             <thead>
               <tr className="bg-gray-50">
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 w-24">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600 w-24">
                   Order
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Customer
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Content
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Rating
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Status
                 </th>
-                <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                   Actions
                 </th>
               </tr>
@@ -424,10 +428,10 @@ export default function AdminTestimonialsPage() {
           />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="testimonials-rating-1" className="block text-sm font-medium text-gray-700">
                 Rating
               </label>
-              <select
+              <select id="testimonials-rating-1"
                 value={rating}
                 onChange={(e) => setRating(parseInt(e.target.value))}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"

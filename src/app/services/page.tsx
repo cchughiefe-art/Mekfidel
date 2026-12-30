@@ -6,9 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { getServiceIcon } from "@/lib/utils/icon-mapper";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import type { Service } from "@/types";
 import { FALLBACK_SERVICES } from "@/lib/site/fallback-content";
+import { copyKey, dedupeBy } from "@/lib/site/seo";
 
 export default function ServicesPage() {
   const supabase = createClient();
@@ -20,7 +20,8 @@ export default function ServicesPage() {
         .from("services")
         .select("*")
         .eq("is_active", true)
-        .order("order_index", { ascending: true });
+        .order("order_index", { ascending: true })
+        .limit(50);
       if (queryError1) throw queryError1;
       return (data || []) as Service[];
     },
@@ -29,12 +30,13 @@ export default function ServicesPage() {
   return (
     <div className="min-h-screen">
       {/* Hero */}
-      <section className="gradient-hero py-20 md:py-32">
+      <section className="gradient-hero py-16 md:py-24">
         <div className="container-custom text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
+          <p className="eyebrow eyebrow-center eyebrow-light mb-4">What we do</p>
+          <h1 className="mb-5 text-display-sm font-bold text-white sm:text-5xl lg:text-display">
             Our Services
           </h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto">
+          <p className="mx-auto max-w-2xl text-lead text-blue-50">
             Help choosing repair tools, replacement screens and spare parts.
           </p>
         </div>
@@ -44,44 +46,49 @@ export default function ServicesPage() {
       <section className="section-padding">
         <div className="container-custom">
           {isLoading ? (
-            <div className="py-20">
-              <Spinner />
+            <div className="grid min-h-[480px] gap-8" aria-busy="true">
+              <div className="skeleton min-h-[240px]" />
+              <div className="skeleton min-h-[240px]" />
+              <span className="sr-only">Loading services…</span>
             </div>
           ) : (
             <div className="grid gap-8">
-              {(services?.length ? services : FALLBACK_SERVICES).map((service) => {
+              {dedupeBy(
+                services?.length ? services : FALLBACK_SERVICES,
+                (service) => copyKey(service.title),
+              ).map((service) => {
                 const Icon = getServiceIcon(service.icon);
                 return (
                   <div
                     key={service.id}
-                    className="card p-8 md:p-12 grid md:grid-cols-3 gap-8 card-hover"
+                    className="card card-hover grid gap-8 p-7 sm:p-10 md:grid-cols-3"
                   >
                     <div className="space-y-4">
                       <div
-                        className={`w-16 h-16 rounded-2xl ${service.color} flex items-center justify-center`}
+                        className={`flex h-16 w-16 items-center justify-center rounded-2xl ring-1 ring-inset ring-blue-100 ${service.color || "bg-blue-50 text-blue-700"}`}
                       >
                         <Icon className="w-8 h-8" />
                       </div>
-                      <h3 className="text-2xl font-bold text-gray-900">
+                      <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                         {service.title}
-                      </h3>
-                      <p className="text-gray-600 leading-relaxed">
+                      </h2>
+                      <p className="leading-relaxed text-slate-600">
                         {service.description}
                       </p>
                     </div>
                     <div className="md:col-span-2">
                       {service.features?.length > 0 && (
                         <>
-                          <h4 className="font-semibold text-gray-900 mb-4">
+                          <h3 className="mb-4 font-bold text-slate-900">
                             What We Offer:
-                          </h4>
+                          </h3>
                           <div className="grid sm:grid-cols-2 gap-3">
                             {service.features.map((feature, fIdx) => (
                               <div
                                 key={fIdx}
-                                className="flex items-center gap-2 text-gray-600"
+                                className="flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-3 text-sm text-slate-700 ring-1 ring-inset ring-slate-100"
                               >
-                                <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                                <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
                                 <span>{feature}</span>
                               </div>
                             ))}
@@ -106,15 +113,16 @@ export default function ServicesPage() {
       </section>
 
       {/* Process */}
-      <section className="section-padding bg-gray-50">
+      <section className="section-padding bg-slate-50">
         <div className="container-custom">
-          <div className="text-center mb-16">
+          <div className="mb-12 text-center">
+            <p className="eyebrow eyebrow-center mb-3">Process</p>
             <h2 className="section-title">How It Works</h2>
             <p className="section-subtitle mx-auto">
               Simple steps to get started with our services.
             </p>
           </div>
-          <div className="grid md:grid-cols-4 gap-8">
+          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 step: "01",
@@ -137,32 +145,32 @@ export default function ServicesPage() {
                 desc: "Collect your order or arrange delivery. Ask about the warranty for your specific item.",
               },
             ].map((item, idx) => (
-              <div key={idx} className="text-center">
-                <div className="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+              <li key={idx} className="card relative overflow-hidden p-6 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold tabular-nums text-white shadow-cta">
                   {item.step}
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">
+                <h3 className="mb-2 text-lg font-bold text-slate-900">
                   {item.title}
                 </h3>
-                <p className="text-gray-500 text-sm">{item.desc}</p>
-              </div>
+                <p className="text-sm leading-relaxed text-slate-600">{item.desc}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
       {/* CTA */}
-      <section className="gradient-hero py-20 text-center">
+      <section className="gradient-hero py-16 text-center md:py-20">
         <div className="container-custom">
-          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">
+          <h2 className="mb-5 text-3xl font-bold tracking-tight text-white md:text-5xl">
             Need a Service Not Listed?
           </h2>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-10">
+          <p className="mx-auto mb-10 max-w-2xl text-lead text-blue-50">
             Contact us and we will find a solution for you.
           </p>
           <Link
             href="/contact"
-            className="bg-white text-blue-700 px-8 py-4 rounded-xl font-bold hover:bg-blue-50 transition-all inline-block"
+            className="btn-primary bg-white px-8 text-blue-800 shadow-lift hover:bg-blue-50 hover:text-blue-900"
           >
             Contact Us Today
           </Link>

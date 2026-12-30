@@ -6,17 +6,18 @@ import { Button } from '@/components/ui/button';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white">
-      <div className="text-center px-4">
-        <div className="w-24 h-24 rounded-3xl bg-blue-50 flex items-center justify-center mx-auto mb-8">
+    <div className="flex min-h-[70vh] items-center justify-center bg-gradient-to-b from-blue-50/70 to-white px-4 py-16">
+      <div className="card w-full max-w-xl p-10 text-center">
+        <div className="relative mx-auto mb-8 flex h-24 w-24 items-center justify-center rounded-3xl bg-blue-50 ring-1 ring-inset ring-blue-100">
           <Smartphone className="w-12 h-12 text-blue-600" />
         </div>
         
-        <h1 className="text-8xl md:text-9xl font-bold text-blue-600 mb-4">404</h1>
-        <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">
+        <p className="eyebrow eyebrow-center mb-3">Page not found</p>
+        <h1 className="mb-4 text-8xl font-bold tracking-tight text-blue-700 md:text-9xl">404</h1>
+        <h2 className="mb-4 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
           Page Not Found
         </h2>
-        <p className="text-gray-500 max-w-md mx-auto mb-8">
+        <p className="mx-auto mb-8 max-w-md leading-relaxed text-slate-600">
           Oops! The page you are looking for does not exist or has been moved. 
           Let us help you find your way back.
         </p>

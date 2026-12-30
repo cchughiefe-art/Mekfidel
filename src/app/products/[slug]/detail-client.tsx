@@ -20,10 +20,11 @@ import {
   Truck,
   Shield,
   RotateCcw,
-  Clock,
+  ClipboardCheck,
   ChevronLeft,
   Share2,
 } from "lucide-react";
+import { ProductCard } from "@/components/ui/product-card";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import type { Product } from "@/types";
@@ -63,7 +64,11 @@ export default function ProductDetailPage({
 
       // Increment view count
       try {
-        await supabase.rpc("increment_product_views", { product_id: data.id });
+        await fetch("/api/views", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "product", id: data.id }),
+        });
       } catch {}
 
       return data as Product;
@@ -128,38 +133,40 @@ export default function ProductDetailPage({
   return (
     <div className="min-h-screen bg-white">
       {/* Breadcrumb */}
-      <div className="bg-gray-50 border-b border-gray-100">
+      <div className="border-b border-slate-100 bg-slate-50">
         <div className="container-custom py-4">
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <Link href="/" className="hover:text-blue-600">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
+            <Link href="/" className="rounded px-1 py-0.5 transition hover:text-blue-700">
               Home
             </Link>
-            <ChevronLeft className="w-3 h-3 rotate-180" />
-            <Link href="/products" className="hover:text-blue-600">
+            <ChevronLeft className="h-3.5 w-3.5 rotate-180 text-slate-400" aria-hidden="true" />
+            <Link href="/products" className="rounded px-1 py-0.5 transition hover:text-blue-700">
               Products
             </Link>
             {product.category && (
               <>
-                <ChevronLeft className="w-3 h-3 rotate-180" />
+                <ChevronLeft className="h-3.5 w-3.5 rotate-180 text-slate-400" aria-hidden="true" />
                 <Link
                   href={`/products?category=${product.category.id}`}
-                  className="hover:text-blue-600"
+                  className="rounded px-1 py-0.5 transition hover:text-blue-700"
                 >
                   {product.category.name}
                 </Link>
               </>
             )}
-            <ChevronLeft className="w-3 h-3 rotate-180" />
-            <span className="text-gray-900">{product.name}</span>
-          </div>
+            <ChevronLeft className="h-3.5 w-3.5 rotate-180 text-slate-400" aria-hidden="true" />
+            <span className="font-semibold text-slate-900" aria-current="page">
+              {product.name}
+            </span>
+          </nav>
         </div>
       </div>
 
-      <div className="container-custom py-8 lg:py-12">
-        <div className="grid lg:grid-cols-2 gap-12">
+      <div className="container-custom py-8 lg:py-14">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
           {/* Image Gallery */}
           <div className="space-y-4">
-            <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 border border-gray-100">
+            <div className="relative aspect-square overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-50 shadow-card">
               {images[selectedImage] ? (
                 <OptimizedImage
                   src={images[selectedImage]}
@@ -177,11 +184,14 @@ export default function ProductDetailPage({
                 {images.map((img, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setSelectedImage(idx)}
-                    className={`w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-colors ${
+                    aria-label={`View image ${idx + 1} of ${product.name}`}
+                    aria-pressed={selectedImage === idx}
+                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                       selectedImage === idx
-                        ? "border-blue-600"
-                        : "border-gray-200 hover:border-gray-300"
+                        ? "border-blue-600 ring-4 ring-blue-600/15"
+                        : "border-slate-200 opacity-80 hover:border-slate-300 hover:opacity-100"
                     }`}
                   >
                     <OptimizedImage
@@ -201,24 +211,24 @@ export default function ProductDetailPage({
           {/* Product Info */}
           <div className="space-y-6">
             {product.brand && (
-              <p className="text-sm font-semibold text-blue-600 uppercase tracking-wider">
+              <p className="eyebrow">
                 {product.brand.name}
               </p>
             )}
 
-            <h1 className="text-3xl lg:text-4xl font-bold text-gray-900">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 lg:text-4xl">
               {product.name}
             </h1>
 
             {/* Price */}
-            <div className="flex items-end gap-3">
-              <span className="text-4xl font-bold text-gray-900">
+            <div className="flex flex-wrap items-end gap-3">
+              <span className="text-4xl font-bold tabular-nums tracking-tight text-slate-900">
                 {formatPrice(product.price)}
               </span>
               {Number(product.compare_price) > 0 &&
                 Number(product.compare_price) > product.price && (
                   <>
-                    <span className="text-xl text-gray-400 line-through">
+                    <span className="text-xl tabular-nums text-slate-500 line-through">
                       {formatPrice(Number(product.compare_price))}
                     </span>
                     <Badge variant="danger">
@@ -234,7 +244,7 @@ export default function ProductDetailPage({
             </div>
 
             {/* Availability */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {product.availability === "pre_order" ? (
                 <Badge variant="info">
                   Pre-order: delivery date will be confirmed
@@ -254,30 +264,30 @@ export default function ProductDetailPage({
                   </Badge>
                 )}
               {product.sku && (
-                <span className="text-sm text-gray-400">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">
                   SKU: {product.sku}
                 </span>
               )}
             </div>
 
             {/* Description */}
-            <p className="text-gray-600 leading-relaxed">
+            <p className="leading-relaxed text-slate-600">
               {product.description}
             </p>
 
             {/* Quantity & Add to Cart */}
-            <div className="space-y-4 pt-4 border-t border-gray-100">
+            <div className="space-y-4 border-t border-slate-100 pt-5">
               <div className="flex items-center gap-4">
-                <span className="font-medium text-gray-900">Quantity:</span>
-                <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden">
+                <span className="font-semibold text-slate-900" id="quantity-label">Quantity:</span>
+                <div className="flex items-center overflow-hidden rounded-xl border border-slate-300 bg-white shadow-xs" role="group" aria-labelledby="quantity-label">
                   <button
                     aria-label="Reduce quantity"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="p-3 hover:bg-gray-50 transition-colors"
+                    className="flex h-12 w-12 items-center justify-center text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
-                  <span className="px-6 font-semibold min-w-[48px] text-center">
+                  <span className="min-w-[48px] px-4 text-center font-bold tabular-nums" aria-live="polite">
                     {quantity}
                   </span>
                   <button
@@ -292,13 +302,13 @@ export default function ProductDetailPage({
                         ),
                       )
                     }
-                    className="p-3 hover:bg-gray-50 transition-colors"
+                    className="flex h-12 w-12 items-center justify-center text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
                 {product.stock > 0 && (
-                  <span className="text-sm text-gray-400">
+                  <span className="text-sm font-medium text-slate-600">
                     {product.stock} available
                   </span>
                 )}
@@ -340,17 +350,17 @@ export default function ProductDetailPage({
 
             {/* Features */}
             {product.features?.length > 0 && (
-              <div className="pt-4 border-t border-gray-100">
-                <h3 className="font-semibold text-gray-900 mb-3">
+              <div className="border-t border-slate-100 pt-5">
+                <h3 className="mb-3 font-bold text-slate-900">
                   Key Features
                 </h3>
                 <ul className="space-y-2">
                   {product.features.map((feature, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2 text-gray-600"
+                      className="flex items-start gap-2 text-slate-600"
                     >
-                      <Check className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                      <Check className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -361,81 +371,91 @@ export default function ProductDetailPage({
             {/* Specs */}
             {product.specifications &&
               Object.keys(product.specifications).length > 0 && (
-                <div className="pt-4 border-t border-gray-100">
-                  <h3 className="font-semibold text-gray-900 mb-3">
+                <div className="border-t border-slate-100 pt-5">
+                  <h3 className="mb-3 font-bold text-slate-900">
                     Specifications
                   </h3>
-                  <div className="grid grid-cols-2 gap-3">
+                  <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
                     {Object.entries(product.specifications).map(
                       ([key, value]) => (
-                        <div key={key} className="bg-gray-50 rounded-xl p-3">
-                          <p className="text-xs text-gray-500">{key}</p>
-                          <p className="font-medium text-gray-900 text-sm">
+                        <div key={key} className="bg-slate-50 px-4 py-3">
+                          <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{key}</dt>
+                          <dd className="mt-0.5 text-sm font-semibold text-slate-900">
                             {value}
-                          </p>
+                          </dd>
                         </div>
                       ),
                     )}
-                  </div>
+                  </dl>
                 </div>
               )}
 
-            {/* Warranty */}
-            <div className="pt-4 border-t border-gray-100">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Truck className="w-5 h-5 text-blue-600" />
-                  <span>Fast Delivery</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Shield className="w-5 h-5 text-blue-600" />
-                  <span>{product.warranty || "1 Year Warranty"}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <RotateCcw className="w-5 h-5 text-blue-600" />
-                  <span>7 Days Return</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Clock className="w-5 h-5 text-blue-600" />
-                  <span>Same Day Dispatch</span>
-                </div>
-              </div>
+            {/* Ordering facts — truthful, no invented guarantees. */}
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
+              <h3 className="mb-4 font-bold text-slate-900">Before you order</h3>
+              <ul className="grid gap-4 text-sm text-slate-700 sm:grid-cols-2">
+                <li className="flex items-start gap-2.5">
+                  <Truck className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <span>
+                    Delivery is confirmed by size, quantity and location —
+                    no delivery payment is taken until you agree to the fee.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <span>
+                    Not sure it fits?{" "}
+                    <Link href="/phone-screen-compatibility" className="font-semibold text-blue-700 underline-offset-2 hover:underline">
+                      Check compatibility
+                    </Link>{" "}
+                    or ask us before you pay.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Shield className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <span>
+                    {product.warranty ||
+                      "Ask us about the grade and warranty of this item before ordering."}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <RotateCcw className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <span>
+                    Returns follow our{" "}
+                    <Link href="/return-policy" className="font-semibold text-blue-700 underline-offset-2 hover:underline">
+                      return policy
+                    </Link>{" "}
+                    — please confirm fit before fitting a screen.
+                  </span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
 
         {/* Related Products */}
         {relatedProducts && relatedProducts.length > 0 && (
-          <div className="mt-16">
-            <h2 className="text-2xl font-bold text-gray-900 mb-8">
+          <div className="mt-16 border-t border-slate-100 pt-12">
+            <p className="eyebrow mb-3">Keep browsing</p>
+            <h2 className="mb-8 text-2xl font-bold tracking-tight text-slate-900">
               Related Products
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div
+              className={
+                relatedProducts.length <= 2
+                  ? "grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6"
+                  : "grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4"
+              }
+            >
               {relatedProducts.map((rp) => (
-                <Link
+                <ProductCard
                   key={rp.id}
-                  href={`/products/${rp.slug}`}
-                  className="group"
-                >
-                  <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 mb-3">
-                    {rp.images?.[0] ? (
-                      <OptimizedImage
-                        src={rp.images[0]}
-                        alt={rp.name}
-                        sizes="(max-width: 768px) 50vw, 300px"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    ) : (
-                      <PlaceholderImage />
-                    )}
-                  </div>
-                  <h3 className="font-medium text-gray-900 group-hover:text-blue-600 transition-colors">
-                    {rp.name}
-                  </h3>
-                  <p className="font-bold text-gray-900 mt-1">
-                    {formatPrice(rp.price)}
-                  </p>
-                </Link>
+                  product={rp}
+                  onAddToCart={(item) => {
+                    addItem(item);
+                    toast.success(`${item.name} added to cart`);
+                  }}
+                />
               ))}
             </div>
           </div>
@@ -443,13 +463,13 @@ export default function ProductDetailPage({
       </div>
 
       {/* Sticky mobile buy bar (old-design styling) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 shadow-lift backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-gray-900">
               {product.name}
             </p>
-            <p className="text-base font-bold text-gray-900">
+            <p className="text-base font-bold tabular-nums text-slate-900">
               {formatPrice(product.price)}
             </p>
           </div>
@@ -464,7 +484,7 @@ export default function ProductDetailPage({
           </Button>
         </div>
       </div>
-      <div className="h-20 lg:hidden" aria-hidden="true" />
+      <div className="h-24 lg:hidden" aria-hidden="true" />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate } from "@/lib/utils/format";
+import { TypedConfirmModal } from "../_lib/typed-confirm";
 
 export default function AdminUsersPage() {
   const supabase = createClient();
@@ -22,14 +23,16 @@ export default function AdminUsersPage() {
   } | null>(null);
   const [role, setRole] = useState("viewer");
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const { data: users, isLoading } = useQuery({
     queryKey: ["admin-users"],
     queryFn: async () => {
       const { data, error: queryError1 } = await supabase
         .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("id,full_name,email,role,created_at")
+        .order("created_at", { ascending: false })
+        .range(0, 499);
       if (queryError1) throw queryError1;
       return data;
     },
@@ -45,20 +48,20 @@ export default function AdminUsersPage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="bg-gray-50">
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 User
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Email
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Role
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Joined
               </th>
             </tr>
@@ -130,29 +133,43 @@ export default function AdminUsersPage() {
         />
         <Button
           className="mt-5"
-          loading={saving}
-          onClick={async () => {
-            if (!editing) return;
-            setSaving(true);
-            try {
-              await saveAdminRecord("profiles", { role }, editing.id);
-              await queryClient.invalidateQueries();
-              setEditing(null);
-              toast.success("Team access updated");
-            } catch (error) {
-              toast.error(
-                error instanceof Error
-                  ? error.message
-                  : "Could not change role",
-              );
-            } finally {
-              setSaving(false);
-            }
-          }}
+          disabled={role === (editing?.role || "viewer")}
+          onClick={() => setConfirming(true)}
         >
           Confirm access change
         </Button>
       </Modal>
+      <TypedConfirmModal
+        open={confirming}
+        title="Change team access?"
+        description={`This changes ${editing?.full_name || "this team member"} from ${editing?.role || "viewer"} to ${role}. ${
+          role === "admin"
+            ? "Administrators have full control, including bank details and other users."
+            : role === "viewer"
+              ? "Viewers have no admin access."
+              : "Editors can manage website content."
+        }`}
+        confirmLabel="Change role"
+        busy={saving}
+        onCancel={() => setConfirming(false)}
+        onConfirm={async () => {
+          if (!editing) return;
+          setSaving(true);
+          try {
+            await saveAdminRecord("profiles", { role }, editing.id);
+            await queryClient.invalidateQueries();
+            setConfirming(false);
+            setEditing(null);
+            toast.success("Team access updated");
+          } catch (error) {
+            toast.error(
+              error instanceof Error ? error.message : "Could not change role",
+            );
+          } finally {
+            setSaving(false);
+          }
+        }}
+      />
     </div>
   );
 }

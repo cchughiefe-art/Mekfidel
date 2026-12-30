@@ -145,23 +145,23 @@ export default function AdminBlogPage() {
         </Button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="bg-gray-50">
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Title
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Category
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Status
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold">
                 Date
               </th>
-              <th className="text-right px-6 py-4 text-sm font-semibold">
+              <th scope="col" className="text-right px-6 py-4 text-sm font-semibold">
                 Actions
               </th>
             </tr>
@@ -292,6 +292,7 @@ export default function AdminBlogPage() {
               {imageFile ? imageFile.name : "Upload featured image"}
             </span>
             <input
+              aria-label="Upload blog image"
               type="file"
               accept="image/*"
               className="hidden"

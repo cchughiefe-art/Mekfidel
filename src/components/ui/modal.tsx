@@ -66,25 +66,25 @@ export function Modal({
         }
       }}
       className={cn(
-        "w-[calc(100%-2rem)] rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm",
+        "w-[calc(100%-2rem)] rounded-3xl border border-slate-200 bg-white p-0 shadow-lift backdrop:bg-navy-950/60 backdrop:backdrop-blur-sm",
         sizes[size],
         className,
       )}
     >
-      <div className="flex items-center justify-between border-b border-gray-100 p-5">
-        <h2 id={titleId} className="text-lg font-bold">
+      <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
+        <h2 id={titleId} className="text-lg font-bold tracking-tight text-slate-900">
           {title || "Details"}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="rounded-lg p-2 hover:bg-gray-100"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
-      <div className="max-h-[75dvh] overflow-y-auto p-5">{children}</div>
+      <div className="max-h-[75dvh] overflow-y-auto p-5 sm:p-6">{children}</div>
     </dialog>
   );
 }

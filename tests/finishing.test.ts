@@ -263,7 +263,10 @@ describe("order notifications", () => {
     });
     const logger = { error: vi.fn(), warn: vi.fn() };
     const results = await sendOrderNotification(event, {
-      config: { webhookUrl: "https://example.com/hook" },
+      config: {
+        webhookUrl: "https://example.com/hook",
+        webhookSecret: "test-secret",
+      },
       fetchImpl: fetchImpl as unknown as typeof fetch,
       logger,
     });
@@ -308,7 +311,7 @@ describe("public-page fallback behaviour", () => {
     expect(FALLBACK_SETTINGS.phone).toBeNull();
     expect(FALLBACK_SETTINGS.whatsapp).toBeNull();
     expect(FALLBACK_SETTINGS.email).toBeNull();
-    expect(FALLBACK_SETTINGS.bank_transfer_details).toBeNull();
+    expect("bank_transfer_details" in FALLBACK_SETTINGS).toBe(false);
     expect(FALLBACK_SETTINGS.company_name).toBeTruthy();
   });
 

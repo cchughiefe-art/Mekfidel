@@ -2,7 +2,6 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const protectedApiPrefixes = [
-  "/api/ai-cms",
   "/api/company-info",
   "/api/feature-cards",
   "/api/footer",
@@ -15,16 +14,48 @@ const protectedApiPrefixes = [
   "/api/upload",
 ];
 
+/** Cookie-authenticated API surface. Public checkout (POST /api/orders),
+ * newsletter, search, views and secret-authenticated cron stay public here;
+ * their routes enforce their own limits/secrets. */
+function isProtectedApi(pathname: string, method: string): boolean {
+  if (pathname.startsWith("/api/admin")) return true;
+  if (pathname.startsWith("/api/ai-cms")) return true;
+  if (pathname.startsWith("/api/orders")) return method !== "POST";
+  return (
+    method !== "GET" &&
+    protectedApiPrefixes.some((prefix) => pathname.startsWith(prefix))
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const isAdminPage = request.nextUrl.pathname.startsWith("/admin");
-  const isProtectedApiMutation =
-    request.method !== "GET" &&
-    protectedApiPrefixes.some((prefix) =>
-      request.nextUrl.pathname.startsWith(prefix),
-    );
+  const isProtectedApiMutation = isProtectedApi(
+    request.nextUrl.pathname,
+    request.method,
+  );
 
   if (!isAdminPage && !isProtectedApiMutation) {
     return NextResponse.next();
+  }
+
+  // CSRF: cookie-authenticated mutations must come from our own origin.
+  if (
+    isProtectedApiMutation &&
+    !["GET", "HEAD", "OPTIONS"].includes(request.method)
+  ) {
+    const origin = request.headers.get("origin");
+    const referer = request.headers.get("referer");
+    const source = origin || referer;
+    let sameOrigin = false;
+    if (source) {
+      try {
+        sameOrigin = new URL(source).host === request.nextUrl.host;
+      } catch {
+        sameOrigin = false;
+      }
+    }
+    if (!sameOrigin)
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   let response = NextResponse.next({ request });

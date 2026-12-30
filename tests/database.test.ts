@@ -65,6 +65,10 @@ it("reserves stock once for retried checkout and only counts delivered sales", a
       )
     ).rows[0].total_spent,
   ).toBe("0.00");
+  // Delivery fee must be confirmed and payment recorded before fulfilment.
+  await db.query("select update_order_payment($1,1000,null,0,null)", [
+    order.id,
+  ]);
   for (const status of ["confirmed", "processing", "ready", "delivered"])
     await db.query("update orders set status=$1 where id=$2", [
       status,
@@ -311,6 +315,8 @@ type CheckoutResult = {
   delivery_zone: string | null;
   grand_total: number;
   payment_method: string;
+  payment_status: string;
+  amount_paid: number;
   created: boolean;
 };
 const checkoutFull = async (
@@ -423,9 +429,6 @@ it("lets admin save new delivery/payment/notification settings via preview execu
             delivery_zones: [{ name: "Lagos", states: ["Lagos"], fee: 2500 }],
             returns_window_days: 14,
             delivery_areas: "Lagos and nationwide",
-            bank_transfer_details: "Test Bank",
-            notification_email: "shop@example.com",
-            telegram_chat_id: "12345",
           },
         },
       ]),
@@ -433,16 +436,152 @@ it("lets admin save new delivery/payment/notification settings via preview execu
   );
   await db.query("select execute_admin_preview($1,$2,false)", [request, user]);
   const saved = (
-    await db.query<{
-      returns_window_days: number;
-      notification_email: string;
-      telegram_chat_id: string;
-    }>(
-      "select returns_window_days, notification_email, telegram_chat_id from settings where id=$1",
+    await db.query<{ returns_window_days: number; delivery_areas: string }>(
+      "select returns_window_days, delivery_areas from settings where id=$1",
       [settingsId],
     )
   ).rows[0];
   expect(saved.returns_window_days).toBe(14);
-  expect(saved.notification_email).toBe("shop@example.com");
-  expect(saved.telegram_chat_id).toBe("12345");
+  expect(saved.delivery_areas).toBe("Lagos and nationwide");
+  // Private settings are no longer editable through preview execution.
+  const privateRequest = "10000000-0000-4000-8000-000000000012";
+  const current = (
+    await db.query<{ row: Record<string, unknown> }>(
+      "select to_jsonb(s) row from settings s where id=$1",
+      [settingsId],
+    )
+  ).rows[0].row;
+  await db.query(
+    `insert into ai_change_requests(id,created_by,instruction,summary,actions) values($1,$2,'Save private','Settings',$3::jsonb)`,
+    [
+      privateRequest,
+      user,
+      JSON.stringify([
+        {
+          resource: "settings",
+          operation: "update",
+          targetId: settingsId,
+          targetLabel: "Business settings",
+          expected: current,
+          changes: { bank_transfer_details: "Test Bank" },
+        },
+      ]),
+    ],
+  );
+  await expect(
+    db.query("select execute_admin_preview($1,$2,false)", [
+      privateRequest,
+      user,
+    ]),
+  ).rejects.toThrow("Unsupported field");
+});
+
+it("gates fulfilment on confirmed delivery and payment, recomputing totals", async () => {
+  const order = await checkoutFull({ ...body(), payment_method: "bank_transfer" });
+  expect(order.payment_status).toBe("unpaid");
+  await expect(
+    db.query(`update orders set status='confirmed' where id=$1`, [order.id]),
+  ).rejects.toThrow("Confirm the delivery fee");
+  const partial = (
+    await db.query<{ result: Record<string, unknown> }>(
+      "select update_order_payment($1,600,null,500,null) result",
+      [order.id],
+    )
+  ).rows[0].result;
+  expect(Number(partial.grand_total)).toBe(1500);
+  expect(Number(partial.total)).toBe(1500);
+  expect(partial.payment_status).toBe("partial");
+  expect(partial.delivery_fee_confirmed).toBe(true);
+  await expect(
+    db.query("select update_order_payment($1,600,'paid',null,null)", [
+      order.id,
+    ]),
+  ).rejects.toThrow("less than the order total");
+  for (const status of ["confirmed", "processing", "ready"])
+    await db.query("update orders set status=$1 where id=$2", [status, order.id]);
+  await expect(
+    db.query(`update orders set status='delivered' where id=$1`, [order.id]),
+  ).rejects.toThrow("Record full payment");
+  const paid = (
+    await db.query<{ result: Record<string, unknown> }>(
+      "select update_order_payment($1,1500,null,null,null) result",
+      [order.id],
+    )
+  ).rows[0].result;
+  expect(paid.payment_status).toBe("paid");
+  await db.query(`update orders set status='delivered' where id=$1`, [order.id]);
+});
+
+it("expires pending reservations after the TTL and restores stock", async () => {
+  const order = await checkout();
+  const reserved = (
+    await db.query<{ reservation_expires_at: string }>(
+      "select reservation_expires_at from orders where id=$1",
+      [order.id],
+    )
+  ).rows[0];
+  expect(new Date(reserved.reservation_expires_at).getTime()).toBeGreaterThan(
+    Date.now() + 47 * 60 * 60 * 1000,
+  );
+  await db.query(
+    "update orders set reservation_expires_at=now()-interval '1 minute' where id=$1",
+    [order.id],
+  );
+  const expired = (
+    await db.query<{ expired: number }>(
+      "select expire_pending_orders() expired",
+    )
+  ).rows[0].expired;
+  expect(expired).toBe(1);
+  expect(
+    (await db.query<{ status: string }>("select status from orders")).rows[0]
+      .status,
+  ).toBe("cancelled");
+  expect(
+    (await db.query<{ stock: number }>("select stock from products")).rows[0]
+      .stock,
+  ).toBe(2);
+});
+
+it("allows COD delivery, hides private settings columns and enforces singleton/price", async () => {
+  await seedZones([{ name: "Lagos", states: ["Lagos"], fee: 2500 }]);
+  await db.query(
+    "update settings set bank_transfer_details='Test Bank', notification_email='shop@example.com'",
+  );
+  const privateGrants = (
+    await db.query<{ count: string }>(
+      `select count(*)::text count from information_schema.column_privileges
+        where table_name='settings' and privilege_type='SELECT'
+          and grantee in ('anon','authenticated')
+          and column_name in ('bank_transfer_details','notification_email','telegram_chat_id')`,
+    )
+  ).rows[0].count;
+  expect(privateGrants).toBe("0");
+  await expect(
+    db.query("insert into settings(company_name) values('Second')"),
+  ).rejects.toThrow();
+  await expect(
+    db.query(
+      "insert into products(name,slug,sku,price,stock,is_active) values('Free','free','FREE',0,1,true)",
+    ),
+  ).rejects.toThrow("price above zero");
+  const order = await checkoutFull({
+    ...body(),
+    payment_method: "cash_on_delivery",
+  });
+  for (const status of ["confirmed", "processing", "ready", "delivered"])
+    await db.query("update orders set status=$1 where id=$2", [status, order.id]);
+  // Repeat customer record is refreshed on the next order.
+  await checkoutFull({
+    ...body(),
+    customer_name: "Renamed Customer",
+    customer_phone: "+2341111111111",
+  });
+  const customer = (
+    await db.query<{ name: string; phone: string }>(
+      "select name, phone from customers",
+    )
+  ).rows[0];
+  expect(customer.name).toBe("Renamed Customer");
+  expect(customer.phone).toBe("+2341111111111");
 });

@@ -27,6 +27,10 @@ export type Database = {
           rolled_back_at: string | null;
           status: string;
           summary: string;
+          provider: string | null;
+          model: string | null;
+          answer: string | null;
+          warnings: Json;
         };
         Insert: {
           actions?: Json;
@@ -40,6 +44,10 @@ export type Database = {
           rolled_back_at?: string | null;
           status?: string;
           summary: string;
+          provider?: string | null;
+          model?: string | null;
+          answer?: string | null;
+          warnings?: Json;
         };
         Update: {
           actions?: Json;
@@ -53,6 +61,10 @@ export type Database = {
           rolled_back_at?: string | null;
           status?: string;
           summary?: string;
+          provider?: string | null;
+          model?: string | null;
+          answer?: string | null;
+          warnings?: Json;
         };
         Relationships: [];
       };
@@ -607,6 +619,7 @@ export type Database = {
           product_id: string | null;
           product_name: string;
           quantity: number;
+          stock_reserved: boolean;
         };
         Insert: {
           id?: string;
@@ -615,6 +628,7 @@ export type Database = {
           product_id?: string | null;
           product_name: string;
           quantity?: number;
+          stock_reserved?: boolean;
         };
         Update: {
           id?: string;
@@ -623,6 +637,7 @@ export type Database = {
           product_id?: string | null;
           product_name?: string;
           quantity?: number;
+          stock_reserved?: boolean;
         };
         Relationships: [
           {
@@ -662,6 +677,12 @@ export type Database = {
           payment_method: string;
           idempotency_key: string | null;
           inventory_reserved: boolean;
+          payment_status: string;
+          amount_paid: number;
+          confirmed_delivery_fee: number | null;
+          reservation_expires_at: string | null;
+          payment_updated_at: string | null;
+          request_fingerprint: string | null;
         };
         Insert: {
           city: string;
@@ -683,6 +704,12 @@ export type Database = {
           payment_method?: string;
           idempotency_key?: string | null;
           inventory_reserved?: boolean;
+          payment_status?: string;
+          amount_paid?: number;
+          confirmed_delivery_fee?: number | null;
+          reservation_expires_at?: string | null;
+          payment_updated_at?: string | null;
+          request_fingerprint?: string | null;
         };
         Update: {
           city?: string;
@@ -704,6 +731,12 @@ export type Database = {
           payment_method?: string;
           idempotency_key?: string | null;
           inventory_reserved?: boolean;
+          payment_status?: string;
+          amount_paid?: number;
+          confirmed_delivery_fee?: number | null;
+          reservation_expires_at?: string | null;
+          payment_updated_at?: string | null;
+          request_fingerprint?: string | null;
         };
         Relationships: [];
       };
@@ -1038,6 +1071,7 @@ export type Database = {
           suffix: string | null;
           updated_at: string | null;
           value: string;
+          is_verified: boolean;
         };
         Insert: {
           context?: string | null;
@@ -1051,6 +1085,7 @@ export type Database = {
           suffix?: string | null;
           updated_at?: string | null;
           value: string;
+          is_verified?: boolean;
         };
         Update: {
           context?: string | null;
@@ -1064,6 +1099,7 @@ export type Database = {
           suffix?: string | null;
           updated_at?: string | null;
           value?: string;
+          is_verified?: boolean;
         };
         Relationships: [];
       };
@@ -1115,6 +1151,98 @@ export type Database = {
         };
         Relationships: [];
       };
+      newsletter_subscribers: {
+        Row: {
+          id: string;
+          email: string;
+          consented_at: string;
+          created_at: string;
+          status: string;
+          confirm_token_hash: string | null;
+          confirm_expires_at: string | null;
+          unsubscribe_token_hash: string | null;
+          confirmed_at: string | null;
+          unsubscribed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          email: string;
+          consented_at?: string;
+          created_at?: string;
+          status?: string;
+          confirm_token_hash?: string | null;
+          confirm_expires_at?: string | null;
+          unsubscribe_token_hash?: string | null;
+          confirmed_at?: string | null;
+          unsubscribed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          consented_at?: string;
+          created_at?: string;
+          status?: string;
+          confirm_token_hash?: string | null;
+          confirm_expires_at?: string | null;
+          unsubscribe_token_hash?: string | null;
+          confirmed_at?: string | null;
+          unsubscribed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      notification_outbox: {
+        Row: {
+          id: string;
+          event_id: string;
+          order_id: string | null;
+          channel: string;
+          payload: Json;
+          status: string;
+          attempts: number;
+          next_attempt_at: string;
+          last_error: string | null;
+          created_at: string;
+          updated_at: string;
+          sent_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          order_id?: string | null;
+          channel: string;
+          payload: Json;
+          status?: string;
+          attempts?: number;
+          next_attempt_at?: string;
+          last_error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          sent_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          order_id?: string | null;
+          channel?: string;
+          payload?: Json;
+          status?: string;
+          attempts?: number;
+          next_attempt_at?: string;
+          last_error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          sent_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       uploaded_icons: {
         Row: {
           created_at: string | null;
@@ -1157,6 +1285,44 @@ export type Database = {
     };
     Functions: {
       is_cms_admin: { Args: never; Returns: boolean };
+      is_cms_administrator: { Args: never; Returns: boolean };
+      is_project_admin: { Args: never; Returns: boolean };
+      create_checkout: {
+        Args: { p_body: Json; p_key: string };
+        Returns: Json;
+      };
+      update_order_payment: {
+        Args: {
+          p_id: string;
+          p_amount_paid?: number | null;
+          p_payment_status?: string | null;
+          p_confirmed_delivery_fee?: number | null;
+          p_delivery_fee_confirmed?: boolean | null;
+        };
+        Returns: Json;
+      };
+      expire_pending_orders: { Args: never; Returns: number };
+      prune_ai_change_requests: { Args: never; Returns: number };
+      consume_request_limit: {
+        Args: { p_key: string; p_limit: number; p_seconds: number };
+        Returns: boolean;
+      };
+      execute_admin_preview: {
+        Args: {
+          p_request_id: string;
+          p_user_id: string;
+          p_rollback?: boolean;
+        };
+        Returns: Json;
+      };
+      increment_product_views: {
+        Args: { product_id: string };
+        Returns: undefined;
+      };
+      increment_blog_views: {
+        Args: { post_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

@@ -27,10 +27,10 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="admin-shell min-h-screen bg-slate-100">
       <AdminSidebar role={role} />
       <div className="lg:ml-64 min-h-screen">
-        <div className="pt-20 lg:pt-0 p-4 lg:p-8">
+        <div className="mx-auto w-full max-w-[1600px] p-4 pt-20 sm:p-6 lg:p-8 lg:pt-8">
           <AdminErrors />
           {children}
         </div>

@@ -2,6 +2,9 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { normalizePhoneDigits } from "@/lib/site/contact";
+import { PUBLIC_SETTINGS_SELECT } from "@/lib/site/settings-columns";
+
+export { PUBLIC_SETTINGS_COLUMNS, PUBLIC_SETTINGS_SELECT } from "@/lib/site/settings-columns";
 
 /**
  * Public (storefront) Supabase access.
@@ -94,7 +97,8 @@ export interface PublicSettings {
   delivery_zones: unknown;
   returns_window_days: number;
   delivery_areas: string;
-  bank_transfer_details: string | null;
+  // bank_transfer_details / notification_email / telegram_chat_id are
+  // private: never part of public settings (see settings-columns.ts).
   /** True when these are static fallbacks because Supabase is unavailable. */
   isFallback: boolean;
 }
@@ -125,7 +129,6 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   delivery_zones: [],
   returns_window_days: 7,
   delivery_areas: "Lagos and nationwide delivery across Nigeria",
-  bank_transfer_details: null,
   isFallback: true,
 };
 
@@ -182,7 +185,6 @@ export function mergeSettings(
         ? Math.floor(returnsWindow)
         : FALLBACK_SETTINGS.returns_window_days,
     delivery_areas: text(row.delivery_areas, FALLBACK_SETTINGS.delivery_areas),
-    bank_transfer_details: nullableText(row.bank_transfer_details),
     isFallback: false,
   };
 }
@@ -191,7 +193,7 @@ export function mergeSettings(
 export const publicSettings = cache(async (): Promise<PublicSettings> => {
   if (!isSupabaseConfigured()) return { ...FALLBACK_SETTINGS };
   const { data, unavailable } = await safePublicQuery(
-    publicClient().from("settings").select("*").single(),
+    publicClient().from("settings").select(PUBLIC_SETTINGS_SELECT).single(),
     null,
   );
   if (unavailable || !data) return { ...FALLBACK_SETTINGS };

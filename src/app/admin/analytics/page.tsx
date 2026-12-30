@@ -14,13 +14,38 @@ export default function AdminAnalyticsPage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_admin_statistics");
       if (error) throw new Error("Analytics could not be loaded");
-      return data as {
+      const stats = data as {
         totalRevenue: number;
         totalOrders: number;
         products: number;
         deliveredOrders: number;
         pendingOrders: number;
+        paidRevenue?: number;
+        outstandingBalance?: number;
       };
+      // Prefer paid amounts when the backend provides them; otherwise try
+      // summing amount_paid directly (column may not exist yet).
+      if (stats.paidRevenue == null) {
+        const paid = await supabase
+          .from("orders")
+          .select("amount_paid,grand_total,total,status")
+          .neq("status", "cancelled")
+          .range(0, 4999);
+        const rows = (paid.data ?? []) as unknown as {
+          amount_paid?: number | null;
+          grand_total?: number | null;
+          total?: number | null;
+        }[];
+        if (!paid.error && rows.some((r) => r.amount_paid != null)) {
+          stats.paidRevenue = rows.reduce((sum, r) => sum + (r.amount_paid ?? 0), 0);
+          stats.outstandingBalance = rows.reduce(
+            (sum, r) =>
+              sum + Math.max(0, (r.grand_total ?? r.total ?? 0) - (r.amount_paid ?? 0)),
+            0,
+          );
+        }
+      }
+      return stats;
     },
   });
 
@@ -32,8 +57,8 @@ export default function AdminAnalyticsPage() {
     );
   const stats = [
     {
-      title: "Delivered sales",
-      value: formatPrice(data?.totalRevenue || 0),
+      title: data?.paidRevenue != null ? "Revenue collected (paid)" : "Delivered sales",
+      value: formatPrice(data?.paidRevenue ?? data?.totalRevenue ?? 0),
       icon: DollarSign,
       color: "bg-green-50 text-green-600",
     },
@@ -88,9 +113,16 @@ export default function AdminAnalyticsPage() {
         <h2 className="text-lg font-bold mb-4">
           Pending Orders: {data?.pendingOrders || 0}
         </h2>
+        {data?.outstandingBalance != null && (
+          <p className="text-gray-700">
+            Outstanding balance on open orders:{" "}
+            <strong>{formatPrice(data.outstandingBalance)}</strong>
+          </p>
+        )}
         <p className="text-gray-500">
-          Detailed analytics with charts will be available after collecting more
-          data.
+          {data?.paidRevenue != null
+            ? "Revenue counts money actually received (amount paid), not just delivered order totals."
+            : "Revenue counts delivered orders. Record payments on each order to switch to collected-revenue figures."}
         </p>
       </div>
     </div>

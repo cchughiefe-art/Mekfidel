@@ -322,6 +322,7 @@ export default function EditProductPage() {
           <label className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-xl cursor-pointer hover:bg-gray-50">
             <Upload className="w-4 h-4" /> Add Images
             <input
+              aria-label="Upload product images"
               type="file"
               multiple
               accept="image/*"
@@ -343,6 +344,7 @@ export default function EditProductPage() {
                   setFeatures(nf);
                 }}
                 className="input-field flex-1"
+                aria-label="Product feature"
                 placeholder="Feature"
               />
               {features.length > 1 && (
@@ -381,6 +383,7 @@ export default function EditProductPage() {
                   setSpecs(ns);
                 }}
                 className="input-field flex-1"
+                aria-label="Specification name"
                 placeholder="Key"
               />
               <input
@@ -391,6 +394,7 @@ export default function EditProductPage() {
                   setSpecs(ns);
                 }}
                 className="input-field flex-1"
+                aria-label="Specification value"
                 placeholder="Value"
               />
               {specs.length > 1 && (

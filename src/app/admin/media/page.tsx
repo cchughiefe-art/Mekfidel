@@ -1,6 +1,5 @@
 "use client";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { usePagedList } from "@/hooks/use-paged-list";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 
 import { useState } from "react";
@@ -9,7 +8,6 @@ import type { StorageBucket } from "@/lib/utils/supabase-storage";
 import {
   uploadFile,
   deleteFile,
-  listFiles,
 } from "@/lib/utils/supabase-storage";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -49,11 +47,34 @@ export default function AdminMediaPage() {
   const [preview, setPreview] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
+  // Server-side storage pagination: ask Supabase for one page at a time
+  // (limit/offset) instead of listing the whole bucket.
+  const PAGE_SIZE = 48;
+  const [page, setPage] = useState(1);
   const { data: files, isLoading } = useQuery({
-    queryKey: ["media-files", activeFolder],
-    queryFn: () => listFiles(activeFolder),
+    queryKey: ["media-files", activeFolder, page],
+    queryFn: async () => {
+      const supabase = createClient();
+      const { data, error } = await supabase.storage
+        .from(activeFolder)
+        .list("", {
+          limit: PAGE_SIZE + 1,
+          offset: (page - 1) * PAGE_SIZE,
+          sortBy: { column: "created_at", order: "desc" },
+        });
+      if (error) throw error;
+      return (data || [])
+        .filter((file) => file.name && file.id)
+        .map((file) => ({
+          name: file.name,
+          url: supabase.storage.from(activeFolder).getPublicUrl(file.name).data
+            .publicUrl,
+        }));
+    },
   });
-  const paged = usePagedList(files, 48);
+  const hasNext = (files?.length ?? 0) > PAGE_SIZE;
+  const pageFiles = (files ?? []).slice(0, PAGE_SIZE);
+  const paged = { pageItems: pageFiles, page, setPage, pageCount: hasNext ? page + 1 : page, hasNext };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -148,7 +169,7 @@ export default function AdminMediaPage() {
         {FOLDERS.map((folder) => (
           <button
             key={folder}
-            onClick={() => { setActiveFolder(folder); paged.setPage(1); }}
+            onClick={() => { setActiveFolder(folder); setPage(1); }}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
               activeFolder === folder
                 ? "bg-blue-600 text-white"
@@ -174,6 +195,7 @@ export default function AdminMediaPage() {
             </>
           )}
           <input
+            aria-label={`Upload a file to ${activeFolder}`}
             type="file"
             accept="image/png,image/jpeg,image/webp,application/pdf"
             className="hidden"
@@ -193,29 +215,33 @@ export default function AdminMediaPage() {
               key={file.name}
               className="group relative bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm"
             >
-              <div className="aspect-square overflow-hidden">
+              <button
+                type="button"
+                aria-label={`Preview ${file.name}`}
+                onClick={() => setPreview(file.url)}
+                className="block aspect-square w-full overflow-hidden focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
                 <OptimizedImage
                   src={file.url}
-                  alt={file.name}
-                  className="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform"
-                  onClick={() => setPreview(file.url)}
+                  alt=""
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                 />
-              </div>
+              </button>
               <div className="p-2">
                 <p className="text-xs text-gray-500 truncate">{file.name}</p>
               </div>
-              <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                 <button
                   aria-label={`Edit details of ${file.name}`}
                   onClick={() => editDetails(file)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-white shadow"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
                 <button
                   aria-label={`Copy link to ${file.name}`}
                   onClick={() => handleCopyUrl(file.url)}
-                  className="w-8 h-8 bg-white rounded-lg shadow flex items-center justify-center hover:bg-gray-50"
+                  className="flex h-10 w-10 bg-white rounded-lg shadow items-center justify-center hover:bg-gray-50"
                 >
                   {copied === file.url ? (
                     <Check className="w-4 h-4 text-green-500" />
@@ -226,14 +252,14 @@ export default function AdminMediaPage() {
                 <button
                   aria-label={`Delete ${file.name}`}
                   onClick={() => handleDelete(file.name)}
-                  className="w-8 h-8 bg-white rounded-lg shadow flex items-center justify-center hover:bg-red-50"
+                  className="flex h-10 w-10 bg-white rounded-lg shadow items-center justify-center hover:bg-red-50"
                 >
                   <Trash2 className="w-4 h-4 text-red-500" />
                 </button>
               </div>
             </div>
           ))}
-          {files?.length === 0 && (
+          {pageFiles.length === 0 && (
             <div className="col-span-full py-20 text-center text-gray-500">
               <ImageIcon
                 aria-hidden
@@ -244,7 +270,7 @@ export default function AdminMediaPage() {
           )}
         </div>
       )}
-      {paged.pageCount > 1 && (
+      {(hasNext || page > 1) && (
         <ListPagination
           page={paged.page}
           onPage={paged.setPage}

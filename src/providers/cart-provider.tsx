@@ -47,6 +47,9 @@ interface CartContextType {
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   refreshCart: () => Promise<boolean>;
+  /** Persisted checkout idempotency key for an exact order body. */
+  pendingOrderKey: (body: string) => string;
+  clearPendingOrderKey: () => void;
   toggleCart: () => void;
   openCart: () => void;
   closeCart: () => void;
@@ -55,6 +58,37 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const STORAGE_KEY = "mekfidel-cart";
+const ORDER_KEY_STORAGE = "mekfidel-pending-order-key";
+export const MAX_CART_LINES = 50;
+export const MAX_CART_UNITS = 200;
+
+/** Dedupe by product, cap lines/units, drop zero-quantity rows. */
+function normaliseItems(items: CartItem[]): CartItem[] {
+  const byProduct = new Map<string, CartItem>();
+  for (const item of items) {
+    const existing = byProduct.get(item.product.id);
+    if (existing)
+      existing.quantity = limitQuantity(
+        item.product,
+        existing.quantity + item.quantity,
+      );
+    else
+      byProduct.set(item.product.id, {
+        product: item.product,
+        quantity: limitQuantity(item.product, item.quantity),
+      });
+  }
+  const result: CartItem[] = [];
+  let units = 0;
+  for (const item of byProduct.values()) {
+    if (item.quantity <= 0 || result.length >= MAX_CART_LINES) continue;
+    const quantity = Math.min(item.quantity, MAX_CART_UNITS - units);
+    if (quantity <= 0) break;
+    result.push({ ...item, quantity });
+    units += quantity;
+  }
+  return result;
+}
 function limitQuantity(product: Product, value: number) {
   return Math.max(
     0,
@@ -73,7 +107,8 @@ function cartReducer(state: CartState, action: CartAction): CartState {
     case "REFRESH_PRODUCTS":
       return {
         ...state,
-        items: state.items.flatMap((item) => {
+        items: normaliseItems(
+          state.items.flatMap((item) => {
           const product = action.payload.find(
             (product) => product.id === item.product.id,
           );
@@ -83,49 +118,44 @@ function cartReducer(state: CartState, action: CartAction): CartState {
             product.availability === "out_of_stock"
           )
             return [];
-          const quantity = limitQuantity(product, item.quantity);
-          return quantity > 0 ? [{ product, quantity }] : [];
-        }),
+            const quantity = limitQuantity(product, item.quantity);
+            return quantity > 0 ? [{ product, quantity }] : [];
+          }),
+        ),
       };
     case "LOAD_CART":
       return {
         ...state,
-        items: action.payload,
+        items: normaliseItems(action.payload),
       };
 
     case "ADD_ITEM": {
+      const requested = action.payload.quantity ?? 1;
+      // Quantity 0 (or invalid) never adds anything.
+      if (!Number.isFinite(requested) || requested <= 0) return state;
       const existing = state.items.findIndex(
         (item) => item.product.id === action.payload.product.id,
       );
-
       if (existing >= 0) {
         const items = [...state.items];
         items[existing] = {
           ...items[existing],
           quantity: limitQuantity(
             action.payload.product,
-            items[existing].quantity + (action.payload.quantity || 1),
+            items[existing].quantity + requested,
           ),
         };
-
-        return {
-          ...state,
-          items,
-        };
+        return { ...state, items: normaliseItems(items) };
       }
-
+      if (state.items.length >= MAX_CART_LINES) return state;
+      const quantity = limitQuantity(action.payload.product, requested);
+      if (quantity <= 0) return state;
       return {
         ...state,
-        items: [
+        items: normaliseItems([
           ...state.items,
-          {
-            product: action.payload.product,
-            quantity: limitQuantity(
-              action.payload.product,
-              action.payload.quantity || 1,
-            ),
-          },
-        ],
+          { product: action.payload.product, quantity },
+        ]),
       };
     }
 
@@ -140,8 +170,8 @@ function cartReducer(state: CartState, action: CartAction): CartState {
     case "UPDATE_QUANTITY":
       return {
         ...state,
-        items: state.items
-          .map((item) =>
+        items: normaliseItems(
+          state.items.map((item) =>
             item.product.id === action.payload.productId
               ? {
                   ...item,
@@ -151,8 +181,8 @@ function cartReducer(state: CartState, action: CartAction): CartState {
                   ),
                 }
               : item,
-          )
-          .filter((item) => item.quantity > 0),
+          ),
+        ),
       };
 
     case "CLEAR_CART":
@@ -270,8 +300,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
     0,
   );
 
+  const pendingOrderKey = useCallback((body: string) => {
+    try {
+      const saved = localStorage.getItem(ORDER_KEY_STORAGE);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { key?: string; body?: string };
+        if (parsed.key && parsed.body === body) return parsed.key;
+      }
+    } catch {
+      /* fall through to a fresh key */
+    }
+    const key = crypto.randomUUID();
+    try {
+      localStorage.setItem(ORDER_KEY_STORAGE, JSON.stringify({ key, body }));
+    } catch {
+      /* key still works for this attempt */
+    }
+    return key;
+  }, []);
+  const clearPendingOrderKey = useCallback(() => {
+    try {
+      localStorage.removeItem(ORDER_KEY_STORAGE);
+    } catch {
+      /* nothing to clear */
+    }
+  }, []);
+
   const value: CartContextType = {
     refreshCart,
+    pendingOrderKey,
+    clearPendingOrderKey,
     items: state.items,
     isOpen: state.isOpen,
     totalItems,

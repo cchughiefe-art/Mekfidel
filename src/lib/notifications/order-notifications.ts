@@ -11,9 +11,10 @@ import { createHmac } from "node:crypto";
  * and admin status changes cannot fail or hang because a notifier is down.
  *
  * Env vars (server only, never NEXT_PUBLIC_):
- *   ORDER_WEBHOOK_URL        generic webhook endpoint (POST JSON)
- *   ORDER_WEBHOOK_SECRET     optional; signs body as
- *                            x-mekfidel-signature: sha256=<hmac hex>
+ *   ORDER_WEBHOOK_URL        generic webhook endpoint (POST JSON, https only)
+ *   ORDER_WEBHOOK_SECRET     required with the URL; signs body as
+ *                            x-mekfidel-signature: sha256=<hmac hex>.
+ *                            A URL without a secret is never sent unsigned.
  *   TELEGRAM_BOT_TOKEN       Telegram bot token from @BotFather
  *   TELEGRAM_CHAT_ID         chat/channel id that receives alerts
  *   RESEND_API_KEY           Resend API key
@@ -25,6 +26,10 @@ export type OrderNotificationEventType = "order.created" | "order.status_changed
 
 export interface OrderNotificationEvent {
   type: OrderNotificationEventType;
+  /** Stable id for deduplication / idempotency keys. Generated if absent. */
+  eventId?: string;
+  /** ISO timestamp the event occurred. Generated if absent. */
+  occurredAt?: string;
   orderId: string;
   status: string;
   previousStatus?: string | null;
@@ -87,9 +92,66 @@ export function mergeNotificationSettings(
   };
 }
 
+function isPrivateHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "::1" ||
+    host.startsWith("fe80:") ||
+    host.startsWith("fc") && host.includes(":") ||
+    host.startsWith("fd") && host.includes(":")
+  )
+    return true;
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
+  return false;
+}
+
+/**
+ * A webhook is only usable with a signing secret, an https URL and a public
+ * host. Returns an error string, or null when the webhook may be sent.
+ * (DNS rebinding cannot be fully prevented here; the secret signature and
+ * https requirement are the primary controls.)
+ */
+export function validateWebhookConfig(
+  config: NotificationConfig,
+): string | null {
+  if (!config.webhookUrl) return null;
+  if (!config.webhookSecret)
+    return "ORDER_WEBHOOK_URL is set without ORDER_WEBHOOK_SECRET; refusing to send an unsigned webhook";
+  let url: URL;
+  try {
+    url = new URL(config.webhookUrl);
+  } catch {
+    return "ORDER_WEBHOOK_URL is not a valid URL";
+  }
+  if (url.protocol !== "https:")
+    return "ORDER_WEBHOOK_URL must use https";
+  if (url.username || url.password)
+    return "ORDER_WEBHOOK_URL must not contain credentials";
+  if (isPrivateHost(url.hostname))
+    return "ORDER_WEBHOOK_URL must point to a public host";
+  return null;
+}
+
 export function configuredChannels(config: NotificationConfig): string[] {
   const channels: string[] = [];
-  if (config.webhookUrl) channels.push("webhook");
+  if (config.webhookUrl && !validateWebhookConfig(config))
+    channels.push("webhook");
   if (config.telegramBotToken && config.telegramChatId)
     channels.push("telegram");
   if (config.resendApiKey && config.notificationEmail && config.resendFromEmail)
@@ -109,6 +171,8 @@ export function formatOrderNotification(event: OrderNotificationEvent): {
       ? "New Mekfidel order request"
       : `Mekfidel order ${event.status}`;
   const lines = [heading, `Reference: ${event.orderId}`];
+  if (event.eventId) lines.push(`Event: ${event.eventId}`);
+  if (event.occurredAt) lines.push(`Time: ${event.occurredAt}`);
   if (event.previousStatus && event.previousStatus !== event.status)
     lines.push(`Status: ${event.previousStatus} -> ${event.status}`);
   else lines.push(`Status: ${event.status}`);
@@ -146,26 +210,39 @@ export function formatOrderNotification(event: OrderNotificationEvent): {
   return { subject: `${heading} (${event.orderId})`, text: lines.join("\n") };
 }
 
-export function buildWebhookPayload(event: OrderNotificationEvent) {
+export function withEventIdentity(
+  event: OrderNotificationEvent,
+): OrderNotificationEvent & { eventId: string; occurredAt: string } {
   return {
-    event: event.type,
+    ...event,
+    eventId: event.eventId || crypto.randomUUID(),
+    occurredAt: event.occurredAt || new Date().toISOString(),
+  };
+}
+
+export function buildWebhookPayload(event: OrderNotificationEvent) {
+  const identified = withEventIdentity(event);
+  return {
+    event: identified.type,
+    event_id: identified.eventId,
+    occurred_at: identified.occurredAt,
     order: {
-      id: event.orderId,
-      status: event.status,
-      previous_status: event.previousStatus ?? null,
-      customer_name: event.customerName ?? null,
-      customer_phone: event.customerPhone ?? null,
-      customer_email: event.customerEmail ?? null,
-      customer_address: event.customerAddress ?? null,
-      state: event.state ?? null,
-      city: event.city ?? null,
-      subtotal: event.subtotal ?? null,
-      delivery_fee: event.deliveryFee ?? null,
-      delivery_fee_confirmed: event.deliveryFeeConfirmed ?? null,
-      grand_total: event.grandTotal ?? null,
-      payment_method: event.paymentMethod ?? null,
-      items: event.items ?? [],
-      created_at: event.createdAt ?? null,
+      id: identified.orderId,
+      status: identified.status,
+      previous_status: identified.previousStatus ?? null,
+      customer_name: identified.customerName ?? null,
+      customer_phone: identified.customerPhone ?? null,
+      customer_email: identified.customerEmail ?? null,
+      customer_address: identified.customerAddress ?? null,
+      state: identified.state ?? null,
+      city: identified.city ?? null,
+      subtotal: identified.subtotal ?? null,
+      delivery_fee: identified.deliveryFee ?? null,
+      delivery_fee_confirmed: identified.deliveryFeeConfirmed ?? null,
+      grand_total: identified.grandTotal ?? null,
+      payment_method: identified.paymentMethod ?? null,
+      items: identified.items ?? [],
+      created_at: identified.createdAt ?? null,
     },
   };
 }
@@ -190,6 +267,7 @@ async function postJson(
       method: "POST",
       headers: { "content-type": "application/json", ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
+      redirect: "error",
       signal: controller.signal,
     });
     if (!response.ok)
@@ -216,20 +294,31 @@ export async function sendOrderNotification(
     fetchImpl?: FetchLike;
     timeoutMs?: number;
     logger?: Pick<Console, "error" | "warn">;
+    /** Send only this channel (used by the notification outbox). */
+    channel?: string;
   } = {},
 ): Promise<NotificationResult[]> {
   const config = options.config ?? notificationConfigFromEnv();
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 4000;
   const logger = options.logger ?? console;
-  const channels = configuredChannels(config);
+  const identified = withEventIdentity(event);
+  const webhookError = validateWebhookConfig(config);
+  if (webhookError && (!options.channel || options.channel === "webhook")) {
+    logger.error(`Order notification via webhook skipped: ${webhookError}`);
+    if (options.channel === "webhook")
+      return [{ channel: "webhook", ok: false, error: webhookError }];
+  }
+  const channels = configuredChannels(config).filter(
+    (channel) => !options.channel || channel === options.channel,
+  );
   if (channels.length === 0) return [];
 
-  const { subject, text } = formatOrderNotification(event);
+  const { subject, text } = formatOrderNotification(identified);
   const jobs: Array<{ channel: string; run: () => Promise<void> }> = [];
 
-  if (config.webhookUrl) {
-    const body = JSON.stringify(buildWebhookPayload(event));
+  if (config.webhookUrl && channels.includes("webhook")) {
+    const body = JSON.stringify(buildWebhookPayload(identified));
     jobs.push({
       channel: "webhook",
       run: () =>
@@ -237,14 +326,26 @@ export async function sendOrderNotification(
           fetchImpl,
           config.webhookUrl!,
           body,
-          config.webhookSecret
-            ? { "x-mekfidel-signature": signWebhookBody(body, config.webhookSecret) }
-            : {},
+          {
+            "x-mekfidel-event-id": identified.eventId,
+            ...(config.webhookSecret
+              ? {
+                  "x-mekfidel-signature": signWebhookBody(
+                    body,
+                    config.webhookSecret,
+                  ),
+                }
+              : {}),
+          },
           timeoutMs,
         ),
     });
   }
-  if (config.telegramBotToken && config.telegramChatId) {
+  if (
+    config.telegramBotToken &&
+    config.telegramChatId &&
+    channels.includes("telegram")
+  ) {
     jobs.push({
       channel: "telegram",
       run: () =>
@@ -257,7 +358,12 @@ export async function sendOrderNotification(
         ),
     });
   }
-  if (config.resendApiKey && config.notificationEmail && config.resendFromEmail) {
+  if (
+    config.resendApiKey &&
+    config.notificationEmail &&
+    config.resendFromEmail &&
+    channels.includes("email")
+  ) {
     jobs.push({
       channel: "email",
       run: () =>
@@ -270,7 +376,10 @@ export async function sendOrderNotification(
             subject,
             text,
           },
-          { authorization: `Bearer ${config.resendApiKey}` },
+          {
+            authorization: `Bearer ${config.resendApiKey}`,
+            "idempotency-key": identified.eventId,
+          },
           timeoutMs,
         ),
     });

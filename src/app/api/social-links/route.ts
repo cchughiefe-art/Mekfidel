@@ -1,33 +1,26 @@
 import { manualAction, adminError } from "@/lib/ai-cms/manual";
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import {
+  listPublicCms,
+  publicCmsError,
+  publicJson,
+} from "@/lib/api/public-cms";
+import { readJsonBody } from "@/lib/server/api-helpers";
 
-// GET - Fetch all social links
 export async function GET() {
-  try {
-    const supabase = createServiceClient();
-    const { data, error } = await supabase
-      .from("social_links")
-      .select("*")
-      .eq("is_visible", true)
-      .order("sort_order", { ascending: true });
-
-    if (error) throw error;
-    return NextResponse.json(data);
-  } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Request failed" },
-      { status: 500 },
-    );
-  }
+  const data = await listPublicCms("social_links", {
+    filters: [["is_visible", true]],
+  });
+  if (!data) return publicCmsError();
+  return publicJson(data);
 }
 
 export async function POST(request: Request) {
   try {
-    return NextResponse.json(
-      await manualAction("social_links", "create", await request.json()),
-      { status: 201 },
-    );
+    const body = (await readJsonBody(request)) as Record<string, unknown>;
+    return NextResponse.json(await manualAction("social_links", "create", body), {
+      status: 201,
+    });
   } catch (error) {
     return adminError(error);
   }

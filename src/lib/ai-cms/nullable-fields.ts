@@ -167,9 +167,6 @@ export const nullableFields: Record<string, readonly string[]> = {
     "seo_keywords",
     "google_maps_embed",
     "delivery_areas",
-    "bank_transfer_details",
-    "notification_email",
-    "telegram_chat_id",
     "updated_at",
   ],
   social_links: [

@@ -1,3 +1,6 @@
+-- ARCHIVED / LEGACY: canonical schema changes live in supabase/migrations/
+-- (see DATABASE_SETUP.md). Do not apply this file to production; later
+-- migrations supersede its policies and functions.
 -- Idempotent migration for databases created with an earlier Mekfidel schema.
 -- Run this once in the Supabase SQL Editor before deploying the matching code.
 

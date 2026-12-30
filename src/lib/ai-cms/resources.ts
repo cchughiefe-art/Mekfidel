@@ -19,8 +19,10 @@ type ResourceConfig = {
 
 export const RESOURCES: Record<CmsResource, ResourceConfig> = {
   profiles: {
-    primaryField: "full_name",
-    context: "id,full_name,role",
+    // AI context minimised: no names/emails leave the server for profiles,
+    // customers or orders. Admins identify records by ID in instructions.
+    primaryField: "role",
+    context: "id,role",
     fields: ["full_name", "role"],
   },
   media: {
@@ -34,8 +36,8 @@ export const RESOURCES: Record<CmsResource, ResourceConfig> = {
     fields: ["status", "notes"],
   },
   customers: {
-    primaryField: "name",
-    context: "id,name,total_orders,total_spent",
+    primaryField: "id",
+    context: "id,total_orders,total_spent",
     fields: ["name", "phone", "address", "state", "city"],
   },
   uploaded_icons: {
@@ -305,9 +307,8 @@ export const RESOURCES: Record<CmsResource, ResourceConfig> = {
       "delivery_zones",
       "returns_window_days",
       "delivery_areas",
-      "bank_transfer_details",
-      "notification_email",
-      "telegram_chat_id",
+      // bank_transfer_details / notification_email / telegram_chat_id are
+      // private: only via GET/PATCH /api/admin/private-settings.
     ],
   },
 };
@@ -465,6 +466,52 @@ export function validateChanges(
     clean[field] = normalized;
   }
 
+  // URLs nested inside object/array fields (links, metadata, social_media,
+  // specifications) must pass the same safe-URL rule as top-level URL fields.
+  const checkNestedUrls = (value: unknown, key: string): void => {
+    if (typeof value === "string") {
+      if (
+        /(url|href|link|image|logo|avatar|banner|icon)$/i.test(key) &&
+        value &&
+        safeUrl(value, "") === ""
+      )
+        throw new Error(`${key} must be a safe URL`);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item) => checkNestedUrls(item, key));
+      return;
+    }
+    if (value && typeof value === "object")
+      for (const [childKey, child] of Object.entries(value))
+        checkNestedUrls(child, childKey);
+  };
+  for (const field of objectFields)
+    if (clean[field] !== undefined) checkNestedUrls(clean[field], field);
+  if (resource === "settings") {
+    if (
+      typeof clean.email === "string" &&
+      clean.email &&
+      !z.string().email().safeParse(clean.email).success
+    )
+      throw new Error("Enter a valid business email");
+    for (const field of ["phone", "whatsapp"] as const)
+      if (
+        typeof clean[field] === "string" &&
+        clean[field] &&
+        !/^\+?[0-9 ()-]{8,20}$/.test(clean[field] as string)
+      )
+        throw new Error(`Enter a valid ${field} number`);
+    if (
+      clean.social_media &&
+      typeof clean.social_media === "object" &&
+      Object.values(clean.social_media as Record<string, unknown>).some(
+        (value) =>
+          typeof value === "string" && value && safeUrl(value, "") === "",
+      )
+    )
+      throw new Error("Social media links must be safe URLs");
+  }
   if (clean.delivery_zones !== undefined) {
     const zones = parseDeliveryZones(clean.delivery_zones);
     if (
@@ -474,6 +521,22 @@ export function validateChanges(
       throw new Error(
         'delivery_zones must be a list like [{"name":"Lagos","states":["Lagos"],"fee":2500},{"name":"Nationwide","states":["*"],"fee":6000}]',
       );
+    const zoneNames = new Set<string>();
+    const zoneStates = new Set<string>();
+    for (const zone of zones) {
+      const name = zone.name.toLowerCase();
+      if (zoneNames.has(name))
+        throw new Error(`Duplicate delivery zone name: ${zone.name}`);
+      zoneNames.add(name);
+      for (const state of zone.states) {
+        const key = state.toLowerCase();
+        if (zoneStates.has(key))
+          throw new Error(
+            `State "${state}" appears in more than one delivery zone`,
+          );
+        zoneStates.add(key);
+      }
+    }
     clean.delivery_zones = zones;
   }
   if (
@@ -485,6 +548,8 @@ export function validateChanges(
     throw new Error("Returns window must be between 1 and 90 days");
   if (typeof clean.price === "number" && clean.price < 0)
     throw new Error("Price cannot be negative");
+  if (clean.is_active === true && clean.price === 0)
+    throw new Error("Active products must have a price above zero");
   if (typeof clean.compare_price === "number" && clean.compare_price < 0)
     throw new Error("Compare price cannot be negative");
   if (
@@ -537,6 +602,7 @@ export function validateChanges(
   const primary = RESOURCES[resource].primaryField;
   if (
     resource !== "profiles" &&
+    primary !== "id" &&
     typeof clean[primary] === "string" &&
     !String(clean[primary]).trim()
   )

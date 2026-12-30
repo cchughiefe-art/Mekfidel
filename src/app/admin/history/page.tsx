@@ -1,6 +1,8 @@
 "use client";
 import { notifyContentChange } from "@/lib/utils/content-sync";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { historyStatusLabel } from "../_lib/ai-diff";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import toast from "react-hot-toast";
@@ -11,19 +13,29 @@ type Change = {
   created_at: string;
   provider?: string;
   canUndo: boolean;
+  error?: string | null;
 };
+const PAGE_SIZE = 20;
 export default function ChangeHistory() {
   const client = useQueryClient();
+  const [page, setPage] = useState(1);
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["admin-change-history"],
+    queryKey: ["admin-change-history", page],
     queryFn: async () => {
-      const response = await fetch("/api/ai-cms");
+      const response = await fetch(
+        `/api/ai-cms?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`,
+      );
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.error || "Could not load history");
-      return result.history as Change[];
+      return {
+        rows: result.history as Change[],
+        total: (result.total as number) ?? result.history.length,
+      };
     },
   });
+  const rows = data?.rows;
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
   const undo = useMutation({
     mutationFn: async (id: string) => {
       const response = await fetch("/api/ai-cms", {
@@ -46,7 +58,7 @@ export default function ChangeHistory() {
       <div>
         <h1 className="text-2xl font-bold">Your change history</h1>
         <p className="mt-2 text-gray-500">
-          Your latest 20 manual and AI changes. Undo is available when the
+          Manual and AI changes, newest first. Administrators see the whole team&apos;s history. Undo is available when the
           records have not changed since. Order transitions and file uploads use
           their own controls.
         </p>
@@ -58,11 +70,11 @@ export default function ChangeHistory() {
           <p>History could not be loaded.</p>
           <Button onClick={() => refetch()}>Try again</Button>
         </div>
-      ) : !data?.length ? (
+      ) : !rows?.length ? (
         <p>No changes recorded yet.</p>
       ) : (
         <ul className="space-y-3">
-          {data.map((change) => (
+          {rows.map((change) => (
             <li
               key={change.id}
               className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-white p-5"
@@ -73,8 +85,14 @@ export default function ChangeHistory() {
                   {new Date(change.created_at).toLocaleString("en-NG", {
                     timeZone: "Africa/Lagos",
                   })}{" "}
-                  · {change.provider || "Manual"} · {change.status}
+                  · {change.provider || "Manual"} ·{" "}
+                  <span className={change.status === "failed" ? "font-semibold text-red-600" : undefined}>
+                    {historyStatusLabel(change.status)}
+                  </span>
                 </p>
+                {change.error && (
+                  <p className="mt-1 text-sm text-red-600">{change.error}</p>
+                )}
               </div>
               {change.status === "applied" && change.canUndo && (
                 <Button
@@ -95,6 +113,19 @@ export default function ChangeHistory() {
             </li>
           ))}
         </ul>
+      )}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between rounded-xl border bg-white p-4">
+          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            Previous
+          </Button>
+          <span className="text-sm text-gray-500">
+            Page {page} of {totalPages} ({data?.total} changes)
+          </span>
+          <Button variant="ghost" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+            Next
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -9,13 +9,15 @@ export function ToastProvider() {
       toastOptions={{
         duration: 4000,
         style: {
-          borderRadius: '12px',
-          padding: '16px',
+          borderRadius: '16px',
+          padding: '14px 16px',
           fontSize: '14px',
+          fontWeight: 600,
+          boxShadow: '0 12px 32px -12px rgb(15 23 42 / 0.35)',
         },
         success: {
           style: {
-            background: '#059669',
+            background: '#15803d',
             color: 'white',
           },
         },

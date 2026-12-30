@@ -5,6 +5,32 @@ import {
   createAdminClient,
   createServiceRoleClient,
 } from "@/lib/supabase/server";
+import {
+  consumeLimit,
+  readJsonBody,
+  tooManyRequests,
+} from "@/lib/server/api-helpers";
+import {
+  dimensionsWithinCaps,
+  imageDimensions,
+  sanitiseFileName,
+} from "@/lib/server/image-dimensions";
+
+async function requireRole(adminOnly: boolean) {
+  const auth = await createAdminClient(adminOnly);
+  const {
+    data: { user },
+  } = await auth.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+  const { data: profile } = await auth
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  return { user, role: profile?.role as string | undefined };
+}
+
+const EDITOR_FORBIDDEN_BUCKETS = new Set(["logos", "products"]);
 
 const allowedBuckets = new Set([
   "logos",
@@ -26,7 +52,9 @@ const maxFileSize = 10 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   try {
-    await createAdminClient();
+    const { user, role } = await requireRole(false);
+    if (Number(request.headers.get("content-length") || 0) > 11 * 1024 * 1024)
+      return NextResponse.json({ error: "File is too large" }, { status: 413 });
     const formData = await request.formData();
     const file = formData.get("file");
     const folder = String(formData.get("folder") || "");
@@ -43,6 +71,14 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    if (role !== "admin" && EDITOR_FORBIDDEN_BUCKETS.has(bucket))
+      return NextResponse.json(
+        { error: "Forbidden" },
+        { status: 403 },
+      );
+    const db = createServiceRoleClient();
+    if (!(await consumeLimit(db, "upload", user.id, 60, 3600)))
+      return tooManyRequests(3600, "Too many uploads this hour.");
     if (!allowedMimeTypes.has(file.type) || file.size > maxFileSize) {
       return NextResponse.json(
         { error: "Unsupported file type or file is larger than 10 MB" },
@@ -50,7 +86,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = createServiceRoleClient();
+    const supabase = db;
 
     const extensions: Record<string, string> = {
       "image/png": "png",
@@ -86,6 +122,19 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 },
       );
+    if (file.type.startsWith("image/")) {
+      const dimensions = imageDimensions(file.type, bytes);
+      if (!dimensions || !dimensionsWithinCaps(dimensions))
+        return NextResponse.json(
+          {
+            error:
+              "Image dimensions are unsupported or exceed 8000px / 40 megapixels",
+          },
+          { status: 400 },
+        );
+    }
+    // PDFs are kept for documents/catalogues; they are served from a public
+    // bucket with a PDF content type. Do not upload untrusted PDFs.
     const fileName = `${folder ? folder + "/" : ""}${crypto.randomUUID()}.${fileExt}`;
 
     const { error } = await supabase.storage
@@ -96,14 +145,14 @@ export async function POST(request: NextRequest) {
         upsert: false,
       });
 
-    if (error) throw error;
+    if (error) throw new Error("Upload failed. Please try again.");
 
     const {
       data: { publicUrl },
     } = supabase.storage.from(bucket).getPublicUrl(fileName);
 
     const { error: metadataError } = await supabase.from("media").insert({
-      name: file.name,
+      name: sanitiseFileName(file.name),
       url: publicUrl,
       type: file.type,
       size: file.size,
@@ -116,7 +165,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: publicUrl, path: fileName });
   } catch (error: unknown) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Upload failed" },
+      {
+        error:
+          error instanceof Error &&
+          ["Unauthorized", "Forbidden"].includes(error.message)
+            ? error.message
+            : error instanceof Error &&
+                /^(File|Image|Unsupported|Invalid|Could not record|Upload failed|Too many)/.test(
+                  error.message,
+                )
+              ? error.message
+              : "Upload failed",
+      },
       {
         status:
           error instanceof Error && error.message === "Unauthorized"
@@ -131,10 +191,13 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    await createAdminClient();
-    const body = await request.json();
+    const { user } = await requireRole(true);
+    const body = (await readJsonBody(request, 4096)) as {
+      bucket?: string;
+      path?: string;
+    };
     if (
-      !allowedBuckets.has(body.bucket) ||
+      !body.bucket || !allowedBuckets.has(body.bucket) ||
       typeof body.path !== "string" ||
       !body.path ||
       body.path.length > 300 ||
@@ -145,9 +208,12 @@ export async function DELETE(request: NextRequest) {
     )
       return NextResponse.json({ error: "Invalid file" }, { status: 400 });
     const db = createServiceRoleClient();
+    if (!(await consumeLimit(db, "upload-delete", user.id, 60, 3600)))
+      return tooManyRequests(3600, "Too many file changes this hour.");
     const {
       data: { publicUrl },
-    } = db.storage.from(body.bucket).getPublicUrl(body.path);
+    } = db.storage.from(body.bucket!).getPublicUrl(body.path!);
+    const likePattern = `%${publicUrl.replace(/[\\%_]/g, "\\$&")}%`;
     const checks = await Promise.all([
       db.from("products").select("id").contains("images", [publicUrl]).limit(1),
       ...[
@@ -158,16 +224,46 @@ export async function DELETE(request: NextRequest) {
         ["settings", "hero_banner"],
         ["homepage_sections", "image"],
         ["homepage_sections", "background_image"],
+        ["homepage_sections", "button_url"],
         ["company_info", "image"],
         ["testimonials", "image"],
         ["testimonials", "avatar"],
+        ["navigation_items", "url"],
+        ["feature_cards", "url"],
+        ["social_links", "url"],
       ].map(([table, column]) =>
         db.from(table).select("id").eq(column, publicUrl).limit(1),
       ),
+      // Free-text / rich-content references.
+      ...[
+        ["blog_posts", "content"],
+        ["content_blocks", "content"],
+        ["company_info", "content"],
+        ["footer_sections", "content"],
+        ["products", "description"],
+      ].map(([table, column]) =>
+        db.from(table).select("id").ilike(column, likePattern).limit(1),
+      ),
     ]);
-    if (checks.some((check) => check.error))
+    // JSON references (footer links, homepage metadata, settings socials).
+    const [footerRows, sectionRows, settingsRows] = await Promise.all([
+      db.from("footer_sections").select("links").limit(200),
+      db.from("homepage_sections").select("metadata").limit(200),
+      db.from("settings").select("social_media").limit(1),
+    ]);
+    const jsonReferenced = [footerRows, sectionRows, settingsRows].some(
+      (result) =>
+        !result.error &&
+        JSON.stringify(result.data || []).includes(publicUrl),
+    );
+    if (
+      checks.some((check) => check.error) ||
+      footerRows.error ||
+      sectionRows.error ||
+      settingsRows.error
+    )
       throw new Error("Could not check whether this file is in use");
-    if (checks.some((check) => check.data?.length))
+    if (jsonReferenced || checks.some((check) => check.data?.length))
       return NextResponse.json(
         {
           error:
@@ -175,7 +271,7 @@ export async function DELETE(request: NextRequest) {
         },
         { status: 409 },
       );
-    const { error } = await db.storage.from(body.bucket).remove([body.path]);
+    const { error } = await db.storage.from(body.bucket!).remove([body.path!]);
     if (error) throw new Error("Could not delete file");
     const { error: metadataError } = await db
       .from("media")
@@ -187,7 +283,13 @@ export async function DELETE(request: NextRequest) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Could not delete file",
+        error:
+          error instanceof Error &&
+          /^(Unauthorized|Forbidden|Invalid file|Could not|This file|File deleted|Too many)/.test(
+            error.message,
+          )
+            ? error.message
+            : "Could not delete file",
       },
       {
         status:
@@ -203,7 +305,7 @@ export async function DELETE(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    await createAdminClient();
+    const { user } = await requireRole(false);
     const body = z
       .object({
         bucket: z.string(),
@@ -211,9 +313,10 @@ export async function PATCH(request: NextRequest) {
         name: z.string().trim().min(1).max(200),
         alt: z.string().max(500),
       })
-      .parse(await request.json());
+      .parse(await readJsonBody(request, 4096));
+    body.name = sanitiseFileName(body.name);
     if (
-      !allowedBuckets.has(body.bucket) ||
+      !body.bucket || !allowedBuckets.has(body.bucket) ||
       body.path
         .split("/")
         .some((part) => !part || part === "." || part === "..") ||
@@ -221,6 +324,8 @@ export async function PATCH(request: NextRequest) {
     )
       throw new Error("Invalid file");
     const db = createServiceRoleClient();
+    if (!(await consumeLimit(db, "upload-delete", user.id, 60, 3600)))
+      return tooManyRequests(3600, "Too many file changes this hour.");
     const { data: file, error: fileError } = await db.storage
       .from(body.bucket)
       .info(body.path);
