@@ -6,6 +6,9 @@ export function OptimizedImage({
   alt,
   src,
   unoptimized,
+  sizes = "(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px",
+  loading,
+  priority,
   ...props
 }: ImageProps) {
   const url = typeof src === "string" ? src : "";
@@ -17,6 +20,9 @@ export function OptimizedImage({
       height={height}
       src={src}
       unoptimized={unoptimized ?? (!trusted && !url.startsWith("/"))}
+      sizes={sizes}
+      priority={priority}
+      loading={priority ? undefined : (loading ?? "lazy")}
       {...props}
     />
   );

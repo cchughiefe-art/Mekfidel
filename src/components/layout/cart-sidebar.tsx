@@ -3,14 +3,12 @@ import { OptimizedImage } from "@/components/ui/optimized-image";
 
 import { useCart } from "@/providers/cart-provider";
 import { formatPrice } from "@/lib/utils/format";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { Plus, Minus, ShoppingBag, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2";
 
 export function CartSidebar() {
   const {
@@ -37,68 +35,58 @@ export function CartSidebar() {
       title={`Your cart (${totalItems})`}
       size="lg"
     >
-      <div className="flex flex-col">
+      <div className="flex flex-col h-full">
         {/* Items */}
-        <div className="flex-1">
+        <div className="flex-1 overflow-y-auto p-6">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-2 py-10 text-center">
-              <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-primary-50 ring-1 ring-primary-100">
-                <ShoppingBag
-                  className="h-9 w-9 text-primary-700"
-                  aria-hidden="true"
-                />
+            <div className="flex flex-col items-center justify-center h-full text-center">
+              <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+                <ShoppingBag className="w-10 h-10 text-gray-400" />
               </div>
-              {/* The modal title is this drawer's single heading. */}
-              <p className="font-display text-lg font-bold text-ink-950">
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">
                 Your cart is empty
+              </h3>
+              <p className="text-gray-500 text-sm mb-6">
+                Add some products to get started.
               </p>
-              <p className="mb-7 mt-1.5 max-w-xs text-sm leading-relaxed text-stone-500">
-                Add some products to get started. We confirm availability,
-                delivery and payment before you pay.
-              </p>
-              <button
-                type="button"
-                onClick={closeCart}
-                className={`inline-flex items-center justify-center rounded-2xl bg-ink-950 px-6 py-3 text-sm font-bold text-white transition hover:bg-primary-700 ${focusRing}`}
-              >
+              <Button variant="primary" onClick={closeCart}>
                 Continue Shopping
-              </button>
+              </Button>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <div className="space-y-4">
               {items.map((item) => (
-                <li
+                <div
                   key={item.product.id}
-                  className="flex gap-3.5 rounded-3xl bg-stone-50 p-3 ring-1 ring-ink-950/5 sm:gap-4 sm:p-3.5"
+                  className="flex gap-4 p-3 rounded-xl bg-gray-50"
                 >
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-primary-50 ring-1 ring-ink-950/5">
+                  <div className="w-20 h-20 rounded-xl bg-gray-200 overflow-hidden flex-shrink-0">
                     {item.product.images?.[0] ? (
                       <OptimizedImage
                         src={item.product.images[0]}
                         alt={item.product.name}
-                        className="h-full w-full object-cover"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-stone-400">
-                        <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <ShoppingBag className="w-6 h-6" />
                       </div>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="flex-1 min-w-0">
                     <Link
                       href={`/products/${item.product.slug}`}
                       onClick={closeCart}
-                      className={`line-clamp-2 rounded-md text-sm font-semibold leading-snug text-ink-950 transition-colors hover:text-primary-700 ${focusRing}`}
+                      className="font-medium text-gray-900 hover:text-blue-600 transition-colors line-clamp-1"
                     >
                       {item.product.name}
                     </Link>
-                    <p className="mt-1 text-sm text-stone-500">
-                      {formatPrice(item.product.price)} each
+                    <p className="text-sm text-gray-500 mt-0.5">
+                      {formatPrice(item.product.price)}
                     </p>
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center overflow-hidden rounded-full bg-white ring-1 ring-stone-200">
+                    <div className="flex items-center justify-between mt-2">
+                      <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
                         <button
-                          type="button"
                           onClick={() => {
                             if (item.quantity <= 1) {
                               removeItem(item.product.id);
@@ -109,86 +97,62 @@ export function CartSidebar() {
                               );
                             }
                           }}
-                          className={`p-2 text-ink-800 transition hover:bg-primary-50 ${focusRing}`}
-                          aria-label={`Decrease quantity of ${item.product.name}`}
+                          className="p-1.5 hover:bg-gray-100 transition-colors"
+                          aria-label="Decrease quantity"
                         >
-                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span
-                          className="min-w-[28px] text-center text-sm font-bold text-ink-950"
-                          aria-label={`Quantity: ${item.quantity}`}
-                        >
+                        <span className="px-3 text-sm font-medium min-w-[24px] text-center">
                           {item.quantity}
                         </span>
                         <button
-                          type="button"
                           onClick={() =>
                             updateQuantity(item.product.id, item.quantity + 1)
                           }
-                          className={`p-2 text-ink-800 transition hover:bg-primary-50 ${focusRing}`}
-                          aria-label={`Increase quantity of ${item.product.name}`}
+                          className="p-1.5 hover:bg-gray-100 transition-colors"
+                          aria-label="Increase quantity"
                         >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <span className="font-display text-sm font-bold tracking-tight text-ink-950">
-                        {formatPrice(item.product.price * item.quantity)}
-                      </span>
                       <button
-                        type="button"
                         onClick={() => {
                           removeItem(item.product.id);
                           toast.success("Item removed from cart");
                         }}
-                        className={`rounded-full p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 ${focusRing}`}
-                        aria-label={`Remove ${item.product.name} from cart`}
+                        className="p-1.5 hover:bg-red-50 rounded-lg transition-colors text-gray-400 hover:text-red-500"
+                        aria-label="Remove item"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </div>
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="mt-5 space-y-4 border-t border-stone-100 pt-5">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="text-sm font-semibold text-stone-500">
-                Subtotal
-              </span>
-              <span className="font-display text-2xl font-bold tracking-tight text-ink-950">
+          <div className="border-t border-gray-100 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-600">Subtotal</span>
+              <span className="text-xl font-bold text-gray-900">
                 {formatPrice(totalPrice)}
               </span>
             </div>
-            <p className="flex items-start gap-2 rounded-2xl bg-primary-50 px-3.5 py-3 text-xs leading-relaxed text-ink-800 ring-1 ring-primary-100">
-              <Truck
-                className="mt-0.5 h-4 w-4 shrink-0 text-primary-700"
-                aria-hidden="true"
-              />
-              <span>
-                Delivery cost depends on the size and quantity of your order
-                and is confirmed by our team before payment.
-              </span>
+            <p className="text-xs text-gray-400">
+              Delivery cost confirmed by our team before payment
             </p>
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              className="w-full"
+              size="lg"
               onClick={handleCheckout}
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary-600 px-6 py-4 text-base font-bold text-white shadow-sm transition hover:bg-primary-700 active:bg-primary-800 ${focusRing}`}
             >
               Review order request
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={closeCart}
-              className={`w-full rounded-2xl px-6 py-2 text-sm font-semibold text-ink-800 transition hover:bg-stone-50 hover:text-primary-700 ${focusRing}`}
-            >
-              Continue shopping
-            </button>
+            </Button>
           </div>
         )}
       </div>

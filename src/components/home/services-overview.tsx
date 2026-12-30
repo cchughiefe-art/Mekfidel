@@ -30,9 +30,9 @@ export function ServicesOverview({
   });
 
   return (
-    <section className="section-padding">
+    <section className="section-padding bg-gradient-to-b from-gray-50 to-white">
       <div className="container-custom">
-        <div className="text-center mb-12"><p className="eyebrow mb-3 justify-center">More than a shop</p>
+        <div className="text-center mb-16">
           <h2 className="section-title">{title || "Our Services"}</h2>
           <p className="section-subtitle mx-auto">
             {subtitle || "Parts, tools and compatibility guidance."}
@@ -50,7 +50,7 @@ export function ServicesOverview({
               return (
                 <div
                   key={service.id}
-                  className="card p-7 card-hover flex items-start gap-5"
+                  className="card p-6 card-hover flex items-start gap-5"
                 >
                   <div
                     className={`w-14 h-14 rounded-2xl ${service.color} flex items-center justify-center flex-shrink-0`}
@@ -58,10 +58,10 @@ export function ServicesOverview({
                     <Icon className="w-7 h-7" />
                   </div>
                   <div>
-                    <h3 className="font-display text-lg font-bold text-ink-950 mb-2">
+                    <h3 className="font-bold text-gray-900 mb-2">
                       {service.title}
                     </h3>
-                    <p className="text-ink-500 text-sm leading-relaxed">
+                    <p className="text-gray-500 text-sm leading-relaxed">
                       {service.description}
                     </p>
                   </div>

@@ -10,7 +10,7 @@ import { useCart } from "@/providers/cart-provider";
 import { useQuery } from "@tanstack/react-query";
 import { safeUrl } from "@/lib/utils/safe-content";
 import { useSettings } from "@/hooks/use-supabase-query";
-import { displayPhone, telLink, whatsappLink } from "@/lib/site/contact";
+import { displayPhone, telLink } from "@/lib/site/contact";
 import {
   Menu,
   X,
@@ -19,9 +19,6 @@ import {
   Smartphone,
   ChevronRight,
   Phone,
-  MapPin,
-  Clock,
-  MessageCircle,
 } from "lucide-react";
 
 const defaultNavigation = [
@@ -74,27 +71,26 @@ export function Header() {
   return (
     <>
       {/* Top Bar */}
-      <div className="hidden lg:block bg-ink-950 text-ink-100 text-[13px]">
+      <div className="hidden lg:block bg-gray-900 text-white text-sm">
         <div className="container-custom flex items-center justify-between py-2">
           <div className="flex items-center gap-6">
             {telLink(settings?.phone) && (
               <>
                 <a
                   href={telLink(settings?.phone)!}
-                  className="flex items-center gap-1.5 hover:text-accent-300 transition-colors"
+                  className="flex items-center gap-1.5 hover:text-blue-300 transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   {displayPhone(settings?.phone)}
                 </a>
-                <span className="text-ink-600">|</span>
+                <span className="text-gray-500">|</span>
               </>
             )}
-            <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-accent-400" />{settings?.business_hours || "Mon - Sat: 8AM - 6PM"}</span>
+            <span>{settings?.business_hours || "Mon - Sat: 8AM - 6PM"}</span>
           </div>
           <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 text-ink-200">
-              <MapPin className="w-3.5 h-3.5 text-accent-400" />
-              {settings?.address || "Shop 13, PK Plaza, Fancy and Furniture, Alaba International Market, Lagos"}
+            <span className="text-gray-400">
+              {settings?.company_name || "Mekfidel Communication Ltd"}
             </span>
           </div>
         </div>
@@ -104,10 +100,7 @@ export function Header() {
       <header
         className={cn(
           "sticky top-0 z-40 w-full transition-all duration-300",
-          // NOTE: opacity modifier must be on Tailwind's 5-step scale
-          // (bg-white/92 generates no class, leaving the sticky header
-          // transparent over dark heroes/maps with unreadable dark text).
-          isScrolled ? "bg-white/95 backdrop-blur-xl shadow-card border-b border-ink-100" : "bg-white border-b border-ink-100/70",
+          isScrolled ? "bg-white/95 backdrop-blur-md shadow-sm" : "bg-white",
         )}
       >
         <div className="container-custom">
@@ -121,16 +114,15 @@ export function Header() {
                   className="w-10 h-10 rounded-xl object-contain"
                 />
               ) : (
-                <div className="relative w-11 h-11 ink-panel rounded-2xl flex items-center justify-center shadow-lift">
+                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
                   <Smartphone className="w-6 h-6 text-white" />
-                  <span className="absolute -right-0.5 -top-0.5 w-2.5 h-2.5 rounded-full bg-accent-400 ring-2 ring-white" />
                 </div>
               )}
               <div>
-                <span className="font-display text-xl font-bold text-ink-950 block leading-tight">
+                <span className="text-lg font-bold text-gray-900 block leading-tight">
                   Mekfidel
                 </span>
-                <span className="text-[10px] font-bold text-primary-700 block leading-tight tracking-[0.22em] uppercase">
+                <span className="text-[10px] text-gray-500 block leading-tight tracking-wider uppercase">
                   Communication
                 </span>
               </div>
@@ -155,10 +147,10 @@ export function Header() {
                       rel={item.is_new_tab ? "noopener noreferrer" : undefined}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className={cn(
-                        "px-3.5 py-2 rounded-full text-sm font-semibold transition-all duration-200",
+                        "px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
                         isActive
-                          ? "text-white bg-ink-950 shadow-soft"
-                          : "text-ink-700 hover:text-primary-700 hover:bg-primary-50",
+                          ? "text-blue-600 bg-blue-50"
+                          : "text-gray-600 hover:text-blue-600 hover:bg-blue-50",
                       )}
                     >
                       {item.name}
@@ -172,7 +164,7 @@ export function Header() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="p-2.5 hover:bg-primary-50 rounded-full transition-colors"
+                className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors"
                 aria-label="Search"
               >
                 <Search className="w-5 h-5 text-gray-600" />
@@ -180,30 +172,21 @@ export function Header() {
 
               <button
                 onClick={openCart}
-                className="relative p-2.5 hover:bg-primary-50 rounded-full transition-colors"
+                className="relative p-2.5 hover:bg-gray-100 rounded-xl transition-colors"
                 aria-label={`Cart with ${totalItems} items`}
               >
                 <ShoppingCart className="w-5 h-5 text-gray-600" />
                 {totalItems > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-accent-400 text-ink-950 text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 bg-red-600 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
                     {totalItems > 99 ? "99+" : totalItems}
                   </span>
                 )}
               </button>
 
-              {whatsappLink(settings?.whatsapp, "Hello Mekfidel, I need help finding the right phone part.") && (
-                <a
-                  href={whatsappLink(settings?.whatsapp, "Hello Mekfidel, I need help finding the right phone part.")!}
-                  target="_blank" rel="noopener noreferrer"
-                  className="hidden md:inline-flex btn-whatsapp !px-4 !py-2.5 text-sm ml-1"
-                >
-                  <MessageCircle className="w-4 h-4" /> WhatsApp us
-                </a>
-              )}
               {/* Mobile Menu Toggle */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="xl:hidden p-2.5 hover:bg-primary-50 rounded-full transition-colors"
+                className="xl:hidden p-2.5 hover:bg-gray-100 rounded-xl transition-colors"
                 aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               >
                 {isMobileMenuOpen ? (
@@ -242,10 +225,10 @@ export function Header() {
                       rel={item.is_new_tab ? "noopener noreferrer" : undefined}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className={cn(
-                        "flex items-center justify-between px-4 py-3.5 rounded-2xl text-[15px] font-semibold transition-all",
+                        "flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all",
                         isActive
-                          ? "text-white bg-ink-950"
-                          : "text-ink-700 hover:bg-primary-50",
+                          ? "text-blue-600 bg-blue-50"
+                          : "text-gray-600 hover:bg-gray-50",
                       )}
                     >
                       {item.name}
@@ -352,7 +335,7 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
         )}
         {loading && (
           <div className="flex justify-center py-8">
-            <div className="animate-spin w-6 h-6 border-2 border-primary-600 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full" />
           </div>
         )}
         {!loading &&

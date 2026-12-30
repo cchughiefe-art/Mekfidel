@@ -50,8 +50,8 @@ export default function ForgotPasswordPage() {
         <div className="card p-8">
           {sent ? (
             <div className="text-center py-8">
-              <div className="w-16 h-16 rounded-full bg-primary-50 flex items-center justify-center mx-auto mb-4">
-                <Mail className="w-8 h-8 text-primary-600" />
+              <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">
+                <Mail className="w-8 h-8 text-green-600" />
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">
                 Check Your Email
