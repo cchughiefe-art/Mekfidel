@@ -1,16 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import {
-  ArrowRight,
-  ChevronDown,
-  MessageCircle,
-  Search,
-  Smartphone,
-} from "lucide-react";
+import { ChevronDown, HelpCircle, Search } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const defaultFaqs = [
@@ -105,193 +98,76 @@ export default function FAQPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-ink-950 text-white">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-primary-500/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-accent-500/10 blur-3xl"
-        />
-        <div className="container-custom relative py-16 md:py-24">
-          <div className="max-w-3xl">
-            <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-primary-300">
-              <span aria-hidden="true" className="h-px w-10 bg-accent-400" />
-              Help centre
-            </p>
-            <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl">
-              Frequently Asked Questions
-            </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/70 md:text-xl">
-              Find answers to common questions about our products and services.
-            </p>
-            <div className="relative mt-10 max-w-xl">
-              <label htmlFor="faq-search" className="sr-only">
-                Search FAQs
-              </label>
-              <Search
-                className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="faq-search"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search FAQs..."
-                className="min-h-[3.5rem] w-full rounded-2xl border border-transparent bg-white py-4 pl-[3.25rem] pr-5 text-ink-950 shadow-2xl placeholder:text-slate-400 focus:border-primary-400 focus:outline-none focus:ring-4 focus:ring-primary-500/30"
-              />
-            </div>
+      <section className="gradient-hero py-20 md:py-32">
+        <div className="container-custom text-center">
+          <HelpCircle className="w-16 h-16 text-white/30 mx-auto mb-6" />
+          <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
+            Frequently Asked Questions
+          </h1>
+          <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-8">
+            Find answers to common questions about our products and services.
+          </p>
+          <div className="relative max-w-md mx-auto">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search FAQs..."
+              className="w-full pl-12 pr-4 py-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder:text-blue-200 focus:outline-none focus:ring-2 focus:ring-white/30"
+            />
           </div>
         </div>
       </section>
 
       {/* FAQs */}
-      <section className="bg-primary-50/40 py-14 md:py-20">
+      <section className="section-padding">
         <div className="container-custom max-w-3xl">
-          <p aria-live="polite" className="mb-6 text-sm font-medium text-slate-500">
-            {filteredFaqs.length} question{filteredFaqs.length !== 1 ? "s" : ""}
-            {searchQuery ? ` matching “${searchQuery}”` : ""}
-          </p>
           <div className="space-y-3">
             {filteredFaqs.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-primary-200 bg-white px-6 py-14 text-center">
-                <p className="font-display text-xl font-bold text-ink-950">
-                  No FAQs match your search.
-                </p>
-                <p className="mx-auto mt-2 max-w-sm leading-relaxed text-slate-600">
-                  Try a shorter keyword, or ask the shop directly — we are happy
-                  to help you find the right part.
-                </p>
-                <div className="mt-7 flex flex-wrap justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="inline-flex min-h-[3rem] items-center justify-center rounded-2xl bg-primary-600 px-6 py-3 font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/40"
-                  >
-                    Clear search
-                  </button>
-                  <Link
-                    href="/contact"
-                    className="inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-2xl border-2 border-primary-600 px-6 py-3 font-semibold text-primary-700 transition hover:bg-primary-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/40"
-                  >
-                    Contact the shop
-                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                  </Link>
-                </div>
+              <div className="text-center py-12">
+                <p className="text-gray-500">No FAQs match your search.</p>
               </div>
             ) : (
-              filteredFaqs.map((faq, index) => {
-                const isOpen = openItems.has(index);
-                return (
+              filteredFaqs.map((faq, index) => (
+                <div
+                  key={index}
+                  className="card overflow-hidden transition-all duration-200"
+                >
+                  <button
+                    onClick={() => toggleItem(index)}
+                    className="w-full flex items-center justify-between p-6 text-left"
+                  >
+                    <span className="font-semibold text-gray-900 pr-4">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "w-5 h-5 text-gray-400 flex-shrink-0 transition-transform duration-200",
+                        openItems.has(index) && "rotate-180",
+                      )}
+                    />
+                  </button>
                   <div
-                    key={index}
                     className={cn(
-                      "overflow-hidden rounded-2xl border bg-white transition-all duration-200",
-                      isOpen
-                        ? "border-primary-200 shadow-md shadow-primary-900/5"
-                        : "border-slate-200/80 shadow-sm hover:border-primary-200",
+                      "overflow-hidden transition-all duration-300",
+                      openItems.has(index)
+                        ? "max-h-96 opacity-100"
+                        : "max-h-0 opacity-0",
                     )}
                   >
-                    <h2>
-                      <button
-                        type="button"
-                        onClick={() => toggleItem(index)}
-                        aria-expanded={isOpen}
-                        aria-controls={`faq-panel-${index}`}
-                        id={`faq-button-${index}`}
-                        className="flex min-h-[4rem] w-full items-center justify-between gap-4 px-6 py-5 text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-primary-500/40"
-                      >
-                        <span className="font-display text-base font-semibold tracking-tight text-ink-950 md:text-lg">
-                          {faq.question}
-                        </span>
-                        <span
-                          className={cn(
-                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200",
-                            isOpen
-                              ? "bg-primary-600 text-white"
-                              : "bg-primary-50 text-primary-700",
-                          )}
-                        >
-                          <ChevronDown
-                            className={cn(
-                              "h-5 w-5 transition-transform duration-200",
-                              isOpen && "rotate-180",
-                            )}
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </button>
-                    </h2>
-                    <div
-                      id={`faq-panel-${index}`}
-                      role="region"
-                      aria-labelledby={`faq-button-${index}`}
-                      className={cn(
-                        "grid transition-[grid-template-rows] duration-300 ease-out",
-                        isOpen ? "[grid-template-rows:1fr]" : "[grid-template-rows:0fr]",
-                      )}
-                    >
-                      <div className="overflow-hidden">
-                        <div className="border-t border-dashed border-slate-200 px-6 pb-6 pt-5">
-                          <p className="leading-relaxed text-slate-600">
-                            {faq.answer}
-                          </p>
-                        </div>
-                      </div>
+                    <div className="px-6 pb-6">
+                      <div className="w-full h-px bg-gray-100 mb-4" />
+                      <p className="text-gray-600 leading-relaxed">
+                        {faq.answer}
+                      </p>
                     </div>
                   </div>
-                );
-              })
+                </div>
+              ))
             )}
-          </div>
-
-          {/* Still need help */}
-          <div className="relative mt-12 overflow-hidden rounded-3xl bg-ink-950 px-6 py-10 text-white sm:px-10">
-            <div
-              aria-hidden="true"
-              className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary-500/25 blur-3xl"
-            />
-            <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h2 className="font-display text-2xl font-bold tracking-tight">
-                  Still need help?
-                </h2>
-                <p className="mt-2 max-w-md leading-relaxed text-white/70">
-                  Not sure which screen or part fits your phone? Check
-                  compatibility first, then confirm with the shop before you
-                  pay.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/phone-screen-compatibility"
-                  className="inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-2xl bg-accent-400 px-6 py-3 font-bold text-ink-950 transition hover:bg-accent-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-400/50"
-                >
-                  <Smartphone className="h-5 w-5" aria-hidden="true" />
-                  Check compatibility
-                </Link>
-                <Link
-                  href="/contact"
-                  className="inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-2xl border border-white/30 px-6 py-3 font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
-                >
-                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                  Contact us
-                </Link>
-              </div>
-            </div>
           </div>
         </div>
       </section>

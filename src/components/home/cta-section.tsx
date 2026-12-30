@@ -34,17 +34,17 @@ export function CTASection() {
       </div>
 
       <div className="container-custom relative z-10 py-20 text-center">
-        <h2 className="font-display text-3xl md:text-5xl font-bold text-white mb-6">
+        <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">
           {section?.title || "Ready to Get Started?"}
         </h2>
-        <p className="text-xl text-primary-100 max-w-2xl mx-auto mb-10">
+        <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-10">
           {section?.description ||
             "Browse our catalog, request a quote, or visit our store. We are here to help you with all your mobile needs."}
         </p>
         <div className="flex flex-wrap justify-center gap-4">
           <Link
             href={section?.button_url || "/products"}
-            className="btn-accent !px-8 !py-4 text-base"
+            className="bg-white text-blue-700 px-8 py-4 rounded-xl font-bold hover:bg-blue-50 transition-all shadow-xl inline-flex items-center gap-2"
           >
             <ArrowRight className="w-5 h-5" />
             {section?.button_text || "Shop Now"}
@@ -54,7 +54,7 @@ export function CTASection() {
               href={whatsappLink(settings?.whatsapp)!}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-whatsapp !px-8 !py-4 text-base"
+              className="bg-green-500 text-white px-8 py-4 rounded-xl font-bold hover:bg-green-600 transition-all shadow-xl inline-flex items-center gap-2"
             >
               <MessageCircle className="w-5 h-5" />
               Chat on WhatsApp

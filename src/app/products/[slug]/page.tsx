@@ -39,7 +39,19 @@ export async function generateMetadata({
     alternates: {
       canonical: `${siteUrl}/products/${encodeURIComponent(slug)}`,
     },
-    openGraph: { title, description: description || undefined, images: row.images || [] },
+    openGraph: {
+      type: "website",
+      title,
+      description: description || undefined,
+      images: row.images || [],
+      url: `${siteUrl}/products/${encodeURIComponent(slug)}`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: description || undefined,
+      images: row.images || [],
+    },
   };
 }
 export default async function Page({
@@ -63,5 +75,35 @@ export default async function Page({
     );
   }
   if (!row) notFound();
-  return <Detail initialProduct={row} />;
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: row.name,
+    ...(row.description ? { description: row.description } : {}),
+    ...(row.images?.length ? { image: row.images } : {}),
+    ...(row.sku ? { sku: row.sku } : {}),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "NGN",
+      price: row.price,
+      availability:
+        row.availability === "in_stock" && row.stock > 0
+          ? "https://schema.org/InStock"
+          : row.availability === "pre_order"
+            ? "https://schema.org/PreOrder"
+            : "https://schema.org/OutOfStock",
+      url: `${siteUrl}/products/${encodeURIComponent(slug)}`,
+    },
+  };
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <Detail initialProduct={row} />
+    </>
+  );
 }

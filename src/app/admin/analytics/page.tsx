@@ -35,7 +35,7 @@ export default function AdminAnalyticsPage() {
       title: "Delivered sales",
       value: formatPrice(data?.totalRevenue || 0),
       icon: DollarSign,
-      color: "bg-primary-50 text-primary-600",
+      color: "bg-green-50 text-green-600",
     },
     {
       title: "Total Orders",
@@ -53,7 +53,7 @@ export default function AdminAnalyticsPage() {
       title: "Delivered Orders",
       value: data?.deliveredOrders || 0,
       icon: TrendingUp,
-      color: "bg-accent-50 text-accent-600",
+      color: "bg-emerald-50 text-emerald-600",
     },
   ];
 

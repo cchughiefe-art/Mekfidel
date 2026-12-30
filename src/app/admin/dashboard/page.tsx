@@ -81,13 +81,13 @@ export default function AdminDashboard() {
       title: "Total Products",
       value: stats?.productsCount || 0,
       icon: Package,
-      color: "bg-primary-50 text-primary-600",
+      color: "bg-blue-50 text-blue-600",
     },
     {
       title: "Total Orders",
       value: stats?.ordersCount || 0,
       icon: ShoppingCart,
-      color: "bg-primary-50 text-primary-600",
+      color: "bg-green-50 text-green-600",
     },
     {
       title: "Customers",
@@ -99,20 +99,20 @@ export default function AdminDashboard() {
       title: "Pending Orders",
       value: stats?.pendingOrders || 0,
       icon: AlertCircle,
-      color: "bg-accent-50 text-accent-600",
+      color: "bg-yellow-50 text-yellow-600",
     },
   ];
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary-300">
+      <section className="rounded-2xl bg-slate-950 p-6 text-white sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">
           Your workspace
         </p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           What would you like to do?
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-ink-200">
+        <p className="mt-2 max-w-xl text-sm text-slate-300">
           Use a quick action below, find a control in the menu, or describe a
           change to your AI assistant.
         </p>
@@ -131,7 +131,7 @@ export default function AdminDashboard() {
           </Link>
           <Link
             href="/admin/ai-assistant"
-            className="rounded-xl bg-primary-600 px-4 py-3 text-sm font-semibold"
+            className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold"
           >
             Ask your assistant
           </Link>
@@ -274,7 +274,7 @@ export default function AdminDashboard() {
                           order.status === "pending"
                             ? "bg-yellow-100 text-yellow-800"
                             : order.status === "confirmed"
-                              ? "bg-primary-100 text-primary-800"
+                              ? "bg-blue-100 text-blue-800"
                               : order.status === "delivered"
                                 ? "bg-green-100 text-green-800"
                                 : "bg-gray-100 text-gray-800"

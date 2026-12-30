@@ -17,7 +17,7 @@ export function Spinner({ size = 'md', className }: SpinnerProps) {
   return (
     <div className={cn('flex items-center justify-center', className)} role="status">
       <svg
-        className={cn('animate-spin text-primary-600', sizes[size])}
+        className={cn('animate-spin text-blue-600', sizes[size])}
         fill="none"
         viewBox="0 0 24 24"
       >

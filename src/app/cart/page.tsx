@@ -10,21 +10,15 @@ import { formatPrice } from "@/lib/utils/format";
 import { orderSchema } from "@/lib/utils/validators";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { PlaceholderImage } from "@/components/ui/placeholder-image";
 import {
-  ArrowLeft,
-  Banknote,
-  CheckCircle2,
-  Landmark,
-  Loader2,
-  MessageCircle,
-  Minus,
-  Plus,
-  Send,
-  ShieldCheck,
   ShoppingBag,
   Trash2,
-  Truck,
+  Minus,
+  Plus,
+  ArrowLeft,
+  Send,
 } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -36,35 +30,11 @@ import {
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   quoteDelivery,
-  type PaymentMethod,
 } from "@/lib/commerce/delivery";
 import { orderConfirmationLink } from "@/lib/site/contact";
 
 type OrderFormData = z.output<typeof orderSchema>;
 type OrderFormInput = z.input<typeof orderSchema>;
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2";
-
-const PAYMENT_METHOD_DETAILS: Record<
-  PaymentMethod,
-  { description: string; icon: typeof Landmark }
-> = {
-  bank_transfer: {
-    description:
-      "We share our bank details after confirming your order — please wait for that confirmation before transferring.",
-    icon: Landmark,
-  },
-  cash_on_delivery: {
-    description: "Pay when your order is delivered to you.",
-    icon: Banknote,
-  },
-  pay_on_confirmation: {
-    description:
-      "We confirm availability and delivery first, then arrange payment with you.",
-    icon: ShieldCheck,
-  },
-};
 
 const nigeriaStates = [
   "Lagos",
@@ -211,535 +181,351 @@ export default function CartPage() {
     }
   };
 
-  if (receipt) {
-    const whatsappHref = orderConfirmationLink(settings?.whatsapp, {
-      id: receipt.id,
-      subtotal: receipt.subtotal ?? receipt.total,
-      deliveryFee: receipt.delivery_fee,
-      deliveryFeeConfirmed: receipt.delivery_fee_confirmed,
-      grandTotal: receipt.grand_total ?? receipt.total,
-      paymentMethod: receipt.payment_method,
-      items: receipt.items,
-    });
+  if (receipt)
     return (
-      <div className="min-h-screen bg-[#F6F7F4]">
-        <section className="container-custom mx-auto max-w-2xl py-10 sm:py-16">
-          <div className="rounded-[2rem] bg-white p-6 shadow-sm ring-1 ring-ink-950/5 sm:p-10">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 ring-1 ring-primary-100">
-              <CheckCircle2
-                className="h-8 w-8 text-primary-600"
-                aria-hidden="true"
-              />
-            </div>
-            <h1 className="mt-6 font-display text-3xl font-bold tracking-tight text-ink-950">
-              Your order request is received
-            </h1>
-            <div className="mt-5 rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-4 py-3.5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-stone-400">
-                Save this reference
-              </p>
-              <strong className="mt-1 block break-all font-display text-lg font-bold text-ink-950">
-                {receipt.id}
-              </strong>
-            </div>
-
-            {receipt.items && receipt.items.length > 0 && (
-              <ul className="mt-6 space-y-1.5 text-sm text-stone-600">
-                {receipt.items.map((item, index) => (
-                  <li key={`${item.name}-${index}`} className="flex gap-2">
-                    <span className="font-bold text-primary-700">
-                      {item.quantity} ×
-                    </span>
-                    <span>{item.name}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <dl className="mt-6 space-y-2.5 border-t border-stone-100 pt-5 text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-stone-500">Product subtotal</dt>
-                <dd className="font-semibold text-ink-950">
-                  {formatPrice(Number(receipt.subtotal ?? receipt.total))}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-stone-500">Delivery</dt>
-                <dd className="text-right font-semibold text-ink-950">
-                  {receipt.delivery_fee_confirmed
-                    ? formatPrice(Number(receipt.delivery_fee || 0))
-                    : "To be confirmed by our team"}
-                </dd>
-              </div>
-              {receipt.payment_method && (
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-stone-500">Payment</dt>
-                  <dd className="text-right font-semibold capitalize text-ink-950">
-                    {receipt.payment_method.replace(/_/g, " ")}
-                  </dd>
-                </div>
-              )}
-              <div className="flex items-baseline justify-between gap-4 border-t border-stone-100 pt-3.5">
-                <dt className="font-display text-base font-bold text-ink-950">
-                  Total
-                </dt>
-                <dd className="font-display text-2xl font-bold tracking-tight text-ink-950">
-                  {formatPrice(Number(receipt.grand_total ?? receipt.total))}
-                  {receipt.delivery_fee_confirmed ? "" : " + delivery"}
-                </dd>
-              </div>
-            </dl>
-
-            {receipt.payment_method === "bank_transfer" &&
-              settings?.bank_transfer_details && (
-                <div className="mt-6 rounded-3xl bg-primary-50 p-5 ring-1 ring-primary-200/70">
-                  <p className="font-display font-bold text-ink-950">
-                    Bank transfer details
-                  </p>
-                  <p className="mt-2 whitespace-pre-line leading-relaxed text-stone-600">
-                    {settings.bank_transfer_details}
-                  </p>
-                  <p className="mt-3 text-sm leading-relaxed text-stone-500">
-                    Please wait for our confirmation before transferring, and
-                    use your order reference as the transfer narration.
-                  </p>
-                </div>
-              )}
-            <p className="my-6 leading-relaxed text-stone-600">
-              This is a request for confirmation, not a payment receipt. Our
-              team will confirm availability
-              {receipt.delivery_fee_confirmed
-                ? " and payment arrangements"
-                : ", delivery cost and payment arrangements"}{" "}
-              before processing. Fastest confirmation: send us this order on
-              WhatsApp.
+      <section className="container-custom mx-auto max-w-2xl py-16">
+        <div className="rounded-2xl border bg-white p-8">
+          <h1 className="text-2xl font-bold">Your order request is received</h1>
+          <p className="mt-3 text-gray-600">
+            Save this reference:{" "}
+            <strong className="break-all">{receipt.id}</strong>
+          </p>
+          <div className="mt-3 space-y-1">
+            <p>
+              Product subtotal:{" "}
+              {formatPrice(Number(receipt.subtotal ?? receipt.total))}
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              {whatsappHref && (
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1FA855] px-6 py-3.5 font-bold text-white shadow-sm transition hover:bg-[#178A44] active:bg-[#147A3C] ${focusRing}`}
-                >
-                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                  Confirm on WhatsApp
-                </a>
-              )}
-              <Link
-                href="/products"
-                className={`inline-flex items-center justify-center rounded-2xl bg-ink-950 px-6 py-3.5 font-bold text-white transition hover:bg-primary-700 ${focusRing}`}
-              >
-                Continue browsing
-              </Link>
-            </div>
+            <p>
+              Delivery:{" "}
+              {receipt.delivery_fee_confirmed
+                ? formatPrice(Number(receipt.delivery_fee || 0))
+                : "to be confirmed by our team"}
+            </p>
+            <p className="font-bold">
+              Total: {formatPrice(Number(receipt.grand_total ?? receipt.total))}
+              {receipt.delivery_fee_confirmed ? "" : " + delivery"}
+            </p>
+            {receipt.payment_method && (
+              <p>
+                Payment:{" "}
+                {receipt.payment_method.replace(/_/g, " ")}
+              </p>
+            )}
           </div>
-        </section>
-      </div>
+          {receipt.payment_method === "bank_transfer" &&
+            settings?.bank_transfer_details && (
+              <div className="mt-4 rounded-xl bg-gray-50 p-4">
+                <p className="font-semibold">Bank transfer details</p>
+                <p className="whitespace-pre-line text-gray-600">
+                  {settings.bank_transfer_details}
+                </p>
+                <p className="mt-2 text-sm text-gray-500">
+                  Please wait for our confirmation before transferring, and use
+                  your order reference as the transfer narration.
+                </p>
+              </div>
+            )}
+          <p className="my-5 text-gray-600">
+            This is a request for confirmation, not a payment receipt. Our team
+            will confirm availability
+            {receipt.delivery_fee_confirmed
+              ? " and payment arrangements"
+              : ", delivery cost and payment arrangements"}{" "}
+            before processing. Fastest confirmation: send us this order on
+            WhatsApp.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {orderConfirmationLink(settings?.whatsapp, {
+              id: receipt.id,
+              subtotal: receipt.subtotal ?? receipt.total,
+              deliveryFee: receipt.delivery_fee,
+              deliveryFeeConfirmed: receipt.delivery_fee_confirmed,
+              grandTotal: receipt.grand_total ?? receipt.total,
+              paymentMethod: receipt.payment_method,
+              items: receipt.items,
+            }) && (
+              <a
+                href={
+                  orderConfirmationLink(settings?.whatsapp, {
+                    id: receipt.id,
+                    subtotal: receipt.subtotal ?? receipt.total,
+                    deliveryFee: receipt.delivery_fee,
+                    deliveryFeeConfirmed: receipt.delivery_fee_confirmed,
+                    grandTotal: receipt.grand_total ?? receipt.total,
+                    paymentMethod: receipt.payment_method,
+                    items: receipt.items,
+                  })!
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex rounded-xl bg-green-600 px-6 py-3 font-semibold text-white"
+              >
+                Confirm on WhatsApp
+              </a>
+            )}
+            <Link href="/products" className="btn-primary">
+              Continue browsing
+            </Link>
+          </div>
+        </div>
+      </section>
     );
-  }
 
   if (items.length === 0) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F4] px-4 py-16">
-        <div className="w-full max-w-md rounded-[2rem] border-2 border-dashed border-stone-200 bg-white/70 px-6 py-14 text-center">
-          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-primary-50 ring-1 ring-primary-100">
-            <ShoppingBag
-              className="h-11 w-11 text-primary-700"
-              aria-hidden="true"
-            />
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-6">
+            <ShoppingBag className="w-12 h-12 text-gray-400" />
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-950">
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
             Your Cart is Empty
           </h1>
-          <p className="mx-auto mt-2.5 max-w-xs leading-relaxed text-stone-500">
-            Looks like you haven&apos;t added anything yet. Browse the
-            catalogue and add the parts you need.
+          <p className="text-gray-500 mb-6">
+            Looks like you haven&apos;t added anything yet.
           </p>
-          <Link
-            href="/products"
-            className={`mt-8 inline-flex items-center justify-center gap-2 rounded-2xl bg-ink-950 px-7 py-4 font-bold text-white transition hover:bg-primary-700 ${focusRing}`}
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            Browse Products
+          <Link href="/products">
+            <Button variant="primary" size="lg">
+              <ArrowLeft className="w-5 h-5 mr-2" />
+              Browse Products
+            </Button>
           </Link>
-          <p className="mt-6 text-xs leading-relaxed text-stone-400">
-            We confirm availability, delivery fee and payment before you pay.
-          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F7F4]">
-      <div className="container-custom py-8 sm:py-12">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary-700">
-          Almost there
-        </p>
-        <h1 className="mt-2.5 font-display text-4xl font-bold tracking-tight text-ink-950 sm:text-5xl">
-          Checkout
-        </h1>
-        <p className="mt-3 max-w-2xl leading-relaxed text-stone-500">
-          Send an order request and we&rsquo;ll confirm availability, the
-          delivery fee and payment with you before you pay anything.
-        </p>
-        <ol className="mt-6 flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-500">
-          {["Your details", "Review your order", "We confirm"].map(
-            (step, index) => (
-              <li key={step} className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink-950 font-display text-xs font-bold text-white">
-                  {index + 1}
-                </span>
-                {step}
-                {index < 2 && (
-                  <span
-                    aria-hidden="true"
-                    className="mx-1 h-px w-6 bg-stone-300 sm:w-10"
-                  />
-                )}
-              </li>
-            ),
-          )}
-        </ol>
+    <div className="min-h-screen bg-gray-50">
+      <div className="container-custom py-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Checkout</h1>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-5 lg:gap-8">
+        <div className="grid lg:grid-cols-5 gap-8">
           {/* Order Form */}
           <div className="lg:col-span-3">
-            <div className="rounded-[2rem] bg-white p-5 shadow-sm ring-1 ring-ink-950/5 sm:p-8">
+            <div className="card p-8">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">
+                Contact Information
+              </h2>
               <form
                 id="order-form"
                 onSubmit={(event) => {
                   void handleSubmit(onSubmit)(event);
                 }}
-                className="space-y-7"
+                className="space-y-6"
               >
-                <section aria-labelledby="contact-info-heading">
-                  <h2
-                    id="contact-info-heading"
-                    className="flex items-center gap-3 font-display text-xl font-bold tracking-tight text-ink-950"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 font-display text-sm font-bold text-primary-700 ring-1 ring-primary-100">
-                      1
-                    </span>
-                    Contact Information
-                  </h2>
-                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                    <Input
-                      label="Full Name"
-                      placeholder="John Doe"
-                      autoComplete="name"
-                      {...register("customer_name")}
-                      error={errors.customer_name?.message}
-                    />
-                    <Input
-                      label="Phone Number"
-                      type="tel"
-                      placeholder="+234 800 000 0000"
-                      autoComplete="tel"
-                      {...register("customer_phone")}
-                      error={errors.customer_phone?.message}
-                    />
-                  </div>
-                  <div className="mt-5">
-                    <Input
-                      label="Email Address"
-                      type="email"
-                      placeholder="john@example.com"
-                      autoComplete="email"
-                      {...register("customer_email")}
-                      error={errors.customer_email?.message}
-                    />
-                  </div>
-                </section>
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <Input
+                    label="Full Name"
+                    placeholder="John Doe"
+                    {...register("customer_name")}
+                    error={errors.customer_name?.message}
+                  />
+                  <Input
+                    label="Phone Number"
+                    type="tel"
+                    placeholder="+234 800 000 0000"
+                    {...register("customer_phone")}
+                    error={errors.customer_phone?.message}
+                  />
+                </div>
+                <Input
+                  label="Email Address"
+                  type="email"
+                  placeholder="john@example.com"
+                  {...register("customer_email")}
+                  error={errors.customer_email?.message}
+                />
 
-                <section
-                  aria-labelledby="delivery-info-heading"
-                  className="border-t border-stone-100 pt-7"
-                >
-                  <h2
-                    id="delivery-info-heading"
-                    className="flex items-center gap-3 font-display text-xl font-bold tracking-tight text-ink-950"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 font-display text-sm font-bold text-primary-700 ring-1 ring-primary-100">
-                      2
-                    </span>
-                    Delivery Information
-                  </h2>
-                  <div className="mt-5 space-y-5">
-                    <Textarea
-                      label="Delivery Address"
-                      placeholder="Street, building, landmark..."
-                      autoComplete="street-address"
-                      {...register("customer_address")}
-                      error={errors.customer_address?.message}
-                    />
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="checkout-state"
-                          className="block text-sm font-medium text-gray-700"
-                        >
-                          State
-                        </label>
-                        <select
-                          id="checkout-state"
-                          {...register("state")}
-                          aria-invalid={!!errors.state}
-                          className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-ink-950 transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-600/30"
-                        >
-                          <option value="">Select State</option>
-                          {nigeriaStates.map((state) => (
-                            <option key={state} value={state}>
-                              {state}
-                            </option>
-                          ))}
-                        </select>
-                        {errors.state && (
-                          <p role="alert" className="mt-1 text-sm text-red-500">
-                            {errors.state.message}
-                          </p>
-                        )}
-                      </div>
-                      <Input
-                        label="City"
-                        placeholder="City/LGA"
-                        autoComplete="address-level2"
-                        {...register("city")}
-                        error={errors.city?.message}
-                      />
-                    </div>
-                  </div>
-                </section>
+                <h2 className="text-xl font-bold text-gray-900 pt-4 border-t border-gray-100">
+                  Delivery Information
+                </h2>
 
-                <section
-                  aria-labelledby="payment-method-heading"
-                  className="border-t border-stone-100 pt-7"
-                >
-                  <h2
-                    id="payment-method-heading"
-                    className="flex items-center gap-3 font-display text-xl font-bold tracking-tight text-ink-950"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 font-display text-sm font-bold text-primary-700 ring-1 ring-primary-100">
-                      3
-                    </span>
-                    Payment
-                  </h2>
-                  <fieldset className="mt-5 space-y-3">
-                    <legend className="sr-only">Payment method</legend>
-                    {PAYMENT_METHODS.map((method) => {
-                      const details = PAYMENT_METHOD_DETAILS[method];
-                      const Icon = details.icon;
-                      return (
-                        <label
-                          key={method}
-                          className="flex cursor-pointer items-start gap-3.5 rounded-3xl bg-stone-50 p-4 ring-1 ring-stone-200 transition hover:ring-primary-400 has-[:checked]:bg-primary-50 has-[:checked]:ring-2 has-[:checked]:ring-primary-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-600 sm:p-5"
-                        >
-                          <input
-                            type="radio"
-                            value={method}
-                            {...register("payment_method")}
-                            className="mt-1 h-4 w-4 shrink-0 accent-primary-600"
-                          />
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-primary-700 ring-1 ring-primary-100">
-                            <Icon className="h-5 w-5" aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block font-bold text-ink-950">
-                              {PAYMENT_METHOD_LABELS[method]}
-                            </span>
-                            <span className="mt-0.5 block text-sm leading-relaxed text-stone-500">
-                              {details.description}
-                            </span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                    <p className="flex items-start gap-2.5 rounded-2xl bg-primary-50 px-4 py-3.5 text-sm leading-relaxed text-stone-600 ring-1 ring-primary-200/70">
-                      <Truck
-                        className="mt-0.5 h-5 w-5 shrink-0 text-primary-600"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        The delivery fee depends on the size and quantity of
-                        your order and your destination
-                        {totals.deliveryConfirmed
-                          ? " — the zone fee is included in your summary."
-                          : ", so we confirm it with you before dispatch."}{" "}
-                        We confirm availability
-                        {totals.deliveryConfirmed
-                          ? " and payment"
-                          : ", delivery cost and payment"}{" "}
-                        with you before fulfilment. Please do not transfer
-                        money until we confirm.
-                      </span>
-                    </p>
-                  </fieldset>
-                  <div className="mt-5">
-                    <Textarea
-                      label="Order Notes (Optional)"
-                      placeholder="Any special instructions..."
-                      {...register("notes")}
-                    />
+                <Textarea
+                  label="Delivery Address"
+                  placeholder="Street, building, landmark..."
+                  {...register("customer_address")}
+                  error={errors.customer_address?.message}
+                />
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-gray-700">
+                      State
+                    </label>
+                    <select {...register("state")} className="input-field">
+                      <option value="">Select State</option>
+                      {nigeriaStates.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.state && (
+                      <p className="text-sm text-red-500">
+                        {errors.state.message}
+                      </p>
+                    )}
                   </div>
-                </section>
+                  <Input
+                    label="City"
+                    placeholder="City/LGA"
+                    {...register("city")}
+                    error={errors.city?.message}
+                  />
+                </div>
+                <fieldset className="space-y-2">
+                  <legend className="block text-sm font-medium text-gray-700">
+                    Payment method
+                  </legend>
+                  {PAYMENT_METHODS.map((method) => (
+                    <label
+                      key={method}
+                      className="flex items-center gap-2 text-sm text-gray-700"
+                    >
+                      <input
+                        type="radio"
+                        value={method}
+                        {...register("payment_method")}
+                      />
+                      {PAYMENT_METHOD_LABELS[method]}
+                    </label>
+                  ))}
+                  <p className="text-xs text-gray-400">
+                    We confirm availability
+                    {totals.deliveryConfirmed
+                      ? " and payment"
+                      : ", delivery cost and payment"}{" "}
+                    with you before fulfilment. Please do not transfer money
+                    until we confirm.
+                  </p>
+                </fieldset>
+                <Textarea
+                  label="Order Notes (Optional)"
+                  placeholder="Any special instructions..."
+                  {...register("notes")}
+                />
               </form>
             </div>
           </div>
 
           {/* Order Summary */}
           <div className="lg:col-span-2">
-            <section
-              aria-labelledby="order-summary-heading"
-              className="rounded-[2rem] bg-ink-950 p-5 text-white shadow-lg sm:p-7 lg:sticky lg:top-24"
-            >
-              <h2
-                id="order-summary-heading"
-                className="flex flex-wrap items-center gap-2.5 font-display text-xl font-bold tracking-tight"
-              >
-                Order Summary
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-accent-400">
-                  {totalItems} item{totalItems !== 1 ? "s" : ""}
-                </span>
+            <div className="card p-8 sticky top-24">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">
+                Order Summary ({totalItems} item{totalItems !== 1 ? "s" : ""})
               </h2>
 
-              <ul className="mt-6 max-h-96 space-y-3 overflow-y-auto pr-1">
+              <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
                 {items.map((item) => (
-                  <li
+                  <div
                     key={item.product.id}
-                    className="flex gap-3.5 rounded-3xl bg-white/[0.06] p-3 ring-1 ring-white/10"
+                    className="flex gap-4 p-3 rounded-xl bg-gray-50"
                   >
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white/10">
+                    <div className="w-16 h-16 rounded-xl bg-gray-200 overflow-hidden flex-shrink-0">
                       {item.product.images?.[0] ? (
                         <OptimizedImage
                           src={item.product.images[0]}
                           alt={item.product.name}
-                          className="h-full w-full object-cover"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
-                        <PlaceholderImage className="rounded-2xl" />
+                        <PlaceholderImage className="rounded-xl" />
                       )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-gray-900 text-sm line-clamp-1">
                         {item.product.name}
                       </p>
-                      <p className="mt-1 text-sm text-white/60">
-                        {formatPrice(item.product.price)} each
+                      <p className="text-sm text-gray-500 mt-0.5">
+                        {formatPrice(item.product.price)}
                       </p>
-                      <div className="mt-2.5 flex items-center justify-between gap-2">
-                        <div className="flex items-center overflow-hidden rounded-full bg-white/10 ring-1 ring-white/15">
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
                           <button
-                            type="button"
                             onClick={() =>
                               updateQuantity(item.product.id, item.quantity - 1)
                             }
-                            className={`p-1.5 transition enabled:hover:bg-white/10 disabled:opacity-40 ${focusRing}`}
+                            className="p-1 hover:bg-gray-100"
                             disabled={item.quantity <= 1}
-                            aria-label={`Reduce quantity of ${item.product.name}`}
+                            aria-label="Reduce quantity"
                           >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Minus className="w-3 h-3" />
                           </button>
-                          <span
-                            className="min-w-[28px] text-center text-sm font-bold"
-                            aria-label={`Quantity: ${item.quantity}`}
-                          >
+                          <span className="px-2 text-sm font-medium min-w-[20px] text-center">
                             {item.quantity}
                           </span>
                           <button
-                            type="button"
                             onClick={() =>
                               updateQuantity(item.product.id, item.quantity + 1)
                             }
-                            className={`p-1.5 transition hover:bg-white/10 ${focusRing}`}
-                            aria-label={`Increase quantity of ${item.product.name}`}
+                            className="p-1 hover:bg-gray-100"
+                            aria-label="Add"
                           >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Plus className="w-3 h-3" />
                           </button>
                         </div>
-                        <span className="font-display text-sm font-bold tracking-tight text-accent-400">
-                          {formatPrice(item.product.price * item.quantity)}
-                        </span>
                         <button
-                          type="button"
                           onClick={() => removeItem(item.product.id)}
-                          className={`rounded-full p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white ${focusRing}`}
-                          aria-label={`Remove ${item.product.name} from cart`}
+                          className="p-1 hover:bg-red-50 rounded text-gray-400 hover:text-red-500"
+                          aria-label="Delete"
                         >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
 
-              <dl className="mt-6 space-y-3 border-t border-white/10 pt-5 text-sm">
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-white/60">Subtotal</dt>
-                  <dd className="font-semibold">{formatPrice(totalPrice)}</dd>
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Subtotal</span>
+                  <span className="font-medium">{formatPrice(totalPrice)}</span>
                 </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-white/60">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">
                     Delivery
                     {deliveryQuote.zoneName
                       ? ` (${deliveryQuote.zoneName})`
                       : ""}
-                  </dt>
-                  <dd className="text-right font-semibold">
+                  </span>
+                  <span className="font-medium">
                     {totals.deliveryConfirmed
                       ? formatPrice(totals.deliveryFee || 0)
                       : selectedState
                         ? "Confirmed by our team"
                         : "Select your state"}
-                  </dd>
+                  </span>
                 </div>
-                {!totals.deliveryConfirmed && (
-                  <p className="text-xs leading-relaxed text-white/50">
-                    Delivery fee depends on the size and quantity of your
-                    order — we confirm it before dispatch, so it isn&rsquo;t
-                    included in the total yet.
-                  </p>
-                )}
-                <div className="flex items-baseline justify-between gap-4 border-t border-white/10 pt-4">
-                  <dt className="font-display text-base font-bold">Total</dt>
-                  <dd className="font-display text-[1.65rem] font-bold leading-none tracking-tight text-accent-400">
+                <div className="flex justify-between text-lg font-bold border-t border-gray-100 pt-3">
+                  <span>Total</span>
+                  <span className="text-blue-600">
                     {formatPrice(totals.grandTotal)}
                     {totals.deliveryConfirmed ? "" : " + delivery"}
-                  </dd>
+                  </span>
                 </div>
-              </dl>
+              </div>
 
-              <button
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full mt-6"
                 type="submit"
                 form="order-form"
-                disabled={isSubmitting}
-                aria-busy={isSubmitting}
-                className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-accent-400 px-6 py-4 text-base font-bold text-ink-950 shadow-sm transition enabled:hover:bg-accent-500 disabled:cursor-wait disabled:opacity-70 ${focusRing}`}
+                loading={isSubmitting}
               >
-                {isSubmitting ? (
-                  <Loader2
-                    className="h-5 w-5 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Send className="h-5 w-5" aria-hidden="true" />
-                )}
+                <Send className="w-5 h-5 mr-2" />
                 Request order confirmation
-              </button>
+              </Button>
 
-              <p className="mt-4 text-center text-xs leading-relaxed text-white/50">
+              <p className="text-xs text-gray-400 text-center mt-4">
                 By submitting, you agree to our{" "}
-                <Link
-                  href="/terms"
-                  className={`rounded-sm font-semibold text-white/80 underline underline-offset-2 transition hover:text-white ${focusRing}`}
-                >
+                <Link href="/terms" className="underline">
                   terms and conditions
                 </Link>
-                . Availability and payment are confirmed before fulfilment;
-                delivery is included above where a zone fee is shown.
+                . Availability and payment are confirmed before fulfilment; delivery is included above where a zone fee is shown.
               </p>
-            </section>
+            </div>
           </div>
         </div>
       </div>

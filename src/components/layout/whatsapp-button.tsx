@@ -17,10 +17,10 @@ export function WhatsAppButton() {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="whatsapp-float relative"
+      className="whatsapp-float"
       aria-label="Chat on WhatsApp"
     >
-      <MessageCircle className="w-6 h-6" /><span className="sr-only">Chat on WhatsApp</span><span aria-hidden="true" className="absolute right-0 top-0 h-3 w-3 rounded-full bg-accent-400 ring-2 ring-white" />
+      <MessageCircle className="w-6 h-6" />
     </a>
   );
 }
