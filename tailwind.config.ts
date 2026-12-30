@@ -9,6 +9,9 @@ import type { Config } from "tailwindcss";
  * classes and hand-written component classes stay in sync.
  */
 const config: Config = {
+  // Day/night: `dark` class on <html>, set pre-paint by the root layout
+  // script (auto = prefers-color-scheme; see src/lib/theme.ts).
+  darkMode: "class",
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",

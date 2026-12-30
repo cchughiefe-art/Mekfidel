@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { fetchWithTimeout } from "@/lib/site/fetch-timeout";
+import { ThemeToggle } from "./theme-toggle";
 
 // Search overlay is code-split: only loaded when a visitor opens search.
 const SearchOverlay = dynamic(
@@ -121,8 +122,8 @@ export function Header() {
         className={cn(
           "sticky top-0 z-40 w-full border-b transition duration-300",
           isScrolled
-            ? "border-slate-200/80 bg-white/95 shadow-header backdrop-blur-md"
-            : "border-transparent bg-white",
+            ? "border-slate-200/80 bg-white/95 shadow-header backdrop-blur-md dark:border-white/10 dark:bg-navy-950/95"
+            : "border-transparent bg-white dark:bg-navy-950",
         )}
       >
         <div className="container-custom">
@@ -136,19 +137,19 @@ export function Header() {
                   width={80}
                   height={80}
                   sizes="40px"
-                  className="h-11 w-11 rounded-xl object-contain ring-1 ring-slate-200"
+                  className="h-11 w-11 rounded-xl object-contain ring-1 ring-slate-200 dark:ring-white/15"
                 />
               ) : (
                 <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-blue-600 shadow-cta transition-transform duration-300 group-hover:-translate-y-0.5">
                   <Smartphone className="h-6 w-6 text-white" aria-hidden="true" />
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" aria-hidden="true" />
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white dark:ring-navy-950" aria-hidden="true" />
                 </div>
               )}
-              <div>
-                <span className="block text-xl font-bold leading-tight tracking-tight text-slate-900">
+              <div className="max-[420px]:hidden">
+                <span className="block text-xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
                   Mekfidel
                 </span>
-                <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.22em] text-blue-700">
+                <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.22em] text-blue-700 dark:text-blue-300">
                   Communication
                 </span>
               </div>
@@ -175,8 +176,8 @@ export function Header() {
                       className={cn(
                         "relative px-3 py-2.5 rounded-lg text-sm font-semibold transition duration-200 after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-red-600 after:transition-transform after:duration-200",
                         isActive
-                          ? "bg-blue-50 text-blue-700 after:scale-x-100"
-                          : "text-slate-600 after:scale-x-0 hover:bg-slate-50 hover:text-blue-700 hover:after:scale-x-100",
+                          ? "bg-blue-50 text-blue-700 after:scale-x-100 dark:bg-blue-600/20 dark:text-blue-200"
+                          : "text-slate-600 after:scale-x-0 hover:bg-slate-50 hover:text-blue-700 hover:after:scale-x-100 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
                       )}
                     >
                       {item.name}
@@ -190,7 +191,7 @@ export function Header() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-transparent transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-100"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-transparent transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white dark:hover:ring-white/15 dark:focus-visible:ring-blue-400"
                 aria-label="Search"
               >
                 <Search className="h-5 w-5" aria-hidden="true" />
@@ -198,23 +199,28 @@ export function Header() {
 
               <button
                 onClick={openCart}
-                className="relative flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-transparent transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-100"
+                className="relative flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-transparent transition hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white dark:hover:ring-white/15 dark:focus-visible:ring-blue-400"
                 aria-label={`Cart with ${totalItems} items`}
               >
                 <ShoppingCart className="h-5 w-5" aria-hidden="true" />
                 {totalItems > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-white dark:ring-navy-950">
                     {totalItems > 99 ? "99+" : totalItems}
                   </span>
                 )}
               </button>
 
-              {/* Mobile Menu Toggle */}
+              <ThemeToggle />
+
+              {/* Mobile Menu Toggle: solid brand blue, never white, so
+                  it reads instantly in both day and night mode. */}
               <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 ring-1 ring-slate-200 transition hover:bg-blue-50 hover:text-blue-700 xl:hidden"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-cta ring-1 ring-blue-700/40 transition hover:bg-blue-700 active:scale-95 active:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:ring-blue-400/50 dark:focus-visible:ring-blue-400 dark:focus-visible:ring-offset-navy-950 xl:hidden"
                 aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-menu"
               >
                 {isMobileMenuOpen ? (
                   <X className="h-5 w-5" aria-hidden="true" />
@@ -228,14 +234,15 @@ export function Header() {
 
         {/* Mobile Menu */}
         <div
+          id="mobile-menu"
           className={cn(
             "xl:hidden overflow-hidden transition-all duration-300",
             isMobileMenuOpen
-              ? "max-h-[600px] opacity-100"
-              : "max-h-0 opacity-0",
+              ? "visible max-h-[600px] opacity-100"
+              : "invisible max-h-0 opacity-0",
           )}
         >
-          <div className="container-custom border-t border-slate-100 bg-white pb-5 pt-3">
+          <div className="container-custom border-t border-slate-100 bg-white pb-5 pt-3 dark:border-white/10 dark:bg-navy-900">
             <nav aria-label="Mobile" className="space-y-1">
               {navigation.map(
                 (item: {
@@ -254,8 +261,8 @@ export function Header() {
                       className={cn(
                         "flex min-h-[48px] items-center justify-between rounded-xl border-l-4 px-4 py-3 text-sm font-semibold transition",
                         isActive
-                          ? "border-red-600 bg-blue-50 text-blue-700"
-                          : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-blue-700",
+                          ? "border-red-600 bg-blue-50 text-blue-700 dark:bg-blue-600/20 dark:text-blue-200"
+                          : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-blue-700 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white",
                       )}
                     >
                       {item.name}

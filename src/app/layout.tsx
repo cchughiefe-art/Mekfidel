@@ -7,10 +7,11 @@ import {
 } from "@/lib/site/seo";
 import { displayPhone } from "@/lib/site/contact";
 import { safeUrl } from "@/lib/utils/safe-content";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { THEME_COLORS, themeInitScript } from "@/lib/theme";
 
 // No force-dynamic: public pages opt into ISR with `revalidate = 300`
 // individually, so the storefront can be cached while admin/auth (which
@@ -23,6 +24,17 @@ const inter = Inter({
   display: "swap",
   weight: ["400", "500", "600", "700"],
 });
+
+// Native controls/scrollbars follow the resolved theme; browser chrome
+// matches the page in each scheme (the toggle re-stamps theme-color when
+// a manual choice overrides the OS scheme).
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await publicSettings();
@@ -99,7 +111,13 @@ export default async function RootLayout({
     },
   };
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the inline script below stamps the
+    // resolved theme (class/data-*/color-scheme) on <html> before first
+    // paint, which intentionally differs from the server markup.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={inter.className}>
         <script
           type="application/ld+json"

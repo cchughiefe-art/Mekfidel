@@ -33,6 +33,7 @@ import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils/cn";
 import toast from "react-hot-toast";
+import { ThemeToggle } from "./theme-toggle";
 const groups = [
   {
     name: "Start here",
@@ -180,6 +181,7 @@ export function AdminSidebar({
           )}
       </nav>
       <div className="space-y-1 border-t border-white/10 p-3">
+        <ThemeToggle variant="sidebar" />
         <Link
           href="/"
           target="_blank"
@@ -201,19 +203,30 @@ export function AdminSidebar({
   );
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-header backdrop-blur lg:hidden">
-        <Link href="/admin/dashboard" className="font-bold text-slate-900">
-          Mekfidel <span className="font-normal text-slate-500">Admin</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open admin controls"
-          aria-expanded={open}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-header backdrop-blur dark:border-white/10 dark:bg-navy-950/95 lg:hidden">
+        <Link
+          href="/admin/dashboard"
+          className="font-bold text-slate-900 dark:text-white"
         >
-          <Menu className="h-5 w-5" />
-        </button>
+          Mekfidel{" "}
+          <span className="font-normal text-slate-500 dark:text-slate-400">
+            Admin
+          </span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          {/* Solid brand blue, never white — same as the public header. */}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open admin controls"
+            aria-expanded={open}
+            aria-controls="admin-controls"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-cta ring-1 ring-blue-700/40 transition hover:bg-blue-700 active:scale-95 active:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:ring-blue-400/50 dark:focus-visible:ring-blue-400 dark:focus-visible:ring-offset-navy-950"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
       </header>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-navy-950 lg:flex">
         <Link
@@ -228,6 +241,7 @@ export function AdminSidebar({
         {navigation}
       </aside>
       <Modal
+        id="admin-controls"
         isOpen={open}
         onClose={() => setOpen(false)}
         title="Admin controls"
