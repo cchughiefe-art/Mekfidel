@@ -2,11 +2,15 @@ import Link from "next/link";
 import { publicSettings } from "@/lib/supabase/public";
 import { displayPhone } from "@/lib/site/contact";
 import type { Metadata } from "next";
+import { POLICY_LAST_UPDATED } from "@/lib/site/seo";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How Mekfidel Communication Ltd collects, uses and protects your information.",
+  alternates: { canonical: "/privacy" },
 };
+
+export const revalidate = 300;
 export default async function PrivacyPage() {
   const settings = await publicSettings();
   return (
@@ -16,8 +20,8 @@ export default async function PrivacyPage() {
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
             Privacy Policy
           </h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto">
-            Contact the shop for policy enquiries
+          <p className="text-xl text-white max-w-2xl mx-auto">
+            Effective and last updated: {POLICY_LAST_UPDATED}
           </p>
         </div>
       </section>
@@ -100,9 +104,9 @@ export default async function PrivacyPage() {
           <p>
             If you have questions about this Privacy Policy, please contact{" "}
             {settings.company_name}
-            {settings.email ? <> at {settings.email}</> : null}
+            {settings.email ? <>{" "}at {settings.email}</> : null}
             {displayPhone(settings.phone) ? (
-              <> or call {displayPhone(settings.phone)}</>
+              <>{" "}or call {displayPhone(settings.phone)}</>
             ) : null}{" "}
             at {settings.address}.
           </p>

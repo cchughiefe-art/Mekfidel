@@ -19,9 +19,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import type { AiPlan } from "@/lib/ai-cms/types";
+import {
+  buildDiffRows,
+  historyStatusLabel,
+  previewExpiry,
+  type AiActionLike,
+} from "../_lib/ai-diff";
 
 type Preview = {
   requestId: string;
+  created_at?: string;
+  status?: string;
   plan: AiPlan & { provider?: string; model?: string };
 };
 type HistoryItem = {
@@ -29,7 +37,7 @@ type HistoryItem = {
   created_at: string;
   instruction: string;
   summary: string;
-  status: "pending" | "applying" | "applied" | "failed" | "rolled_back";
+  status: "pending" | "applying" | "applied" | "failed" | "rolled_back" | "discarded";
   applied_at?: string | null;
   rolled_back_at?: string | null;
   error?: string | null;
@@ -44,9 +52,9 @@ const examples = [
   "Add an FAQ explaining nationwide delivery",
 ];
 
-async function api(body?: Record<string, string>) {
+async function api(body?: Record<string, string>, query = "") {
   const response = await fetch(
-    "/api/ai-cms",
+    "/api/ai-cms" + query,
     body
       ? {
           method: "POST",
@@ -70,13 +78,22 @@ export default function AiAssistantPage() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const [discarding, setDiscarding] = useState(false);
   const [undoTarget, setUndoTarget] = useState<string | null>(null);
   const [undoing, setUndoing] = useState(false);
 
-  const loadHistory = async () => {
+  const HISTORY_PAGE_SIZE = 20;
+  const loadHistory = async (page = historyPage) => {
     try {
-      const result = await api();
+      const result = await api(
+        undefined,
+        `?limit=${HISTORY_PAGE_SIZE}&offset=${(page - 1) * HISTORY_PAGE_SIZE}`,
+      );
       setHistory(result.history || []);
+      setHistoryTotal(result.total ?? result.history?.length ?? 0);
       setProviders(result.providers || { groq: false, gemini: false });
       setHistoryError("");
     } catch {
@@ -86,14 +103,17 @@ export default function AiAssistantPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/ai-cms")
+    fetch("/api/ai-cms?limit=20&offset=0")
       .then((response) =>
         response.ok
           ? response.json()
           : Promise.reject(new Error("History unavailable")),
       )
       .then((result) => {
-        if (active) setHistory(result.history || []);
+        if (active) {
+          setHistory(result.history || []);
+          setHistoryTotal(result.total ?? result.history?.length ?? 0);
+        }
         setProviders(result.providers || { groq: false, gemini: false });
         setHistoryError("");
       })
@@ -147,6 +167,24 @@ export default function AiAssistantPage() {
       );
     } finally {
       setApplying(false);
+    }
+  };
+
+  const discardPreview = async () => {
+    if (!preview) return;
+    setDiscarding(true);
+    try {
+      await api({ operation: "discard", requestId: preview.requestId });
+      toast.success("Preview discarded");
+    } catch {
+      // Older deployments may not support discard yet: hide it locally so it
+      // stops looking actionable; it can never be applied from here.
+      setHiddenIds((prev) => new Set(prev).add(preview.requestId));
+      toast("Preview hidden. It will not be applied.", { icon: "ℹ️" });
+    } finally {
+      setDiscarding(false);
+      setPreview(null);
+      await loadHistory();
     }
   };
 
@@ -270,6 +308,20 @@ export default function AiAssistantPage() {
               <p className="text-xs text-gray-500">
                 {preview.plan.provider} · {preview.plan.model}
               </p>
+              {(() => {
+                const { expiresAt, expired } = previewExpiry(preview.created_at);
+                if (!expiresAt) return null;
+                return (
+                  <p
+                    role={expired ? "alert" : undefined}
+                    className={`mt-1 text-xs font-medium ${expired ? "text-red-600" : "text-gray-500"}`}
+                  >
+                    {expired
+                      ? "This preview has expired — generate a fresh one so it reflects current data."
+                      : `Preview expires at ${expiresAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} (1 hour after it was created).`}
+                  </p>
+                );
+              })()}
               {preview.plan.answer && (
                 <p className="text-gray-600 mt-2 whitespace-pre-wrap">
                   {preview.plan.answer}
@@ -309,30 +361,53 @@ export default function AiAssistantPage() {
                       {action.targetLabel}
                     </span>
                   </div>
-                  <dl className="grid sm:grid-cols-2 gap-2 text-sm">
-                    {Object.entries(action.changes).map(([field, value]) => (
-                      <div
-                        key={field}
-                        className="bg-gray-50 rounded-lg px-3 py-2"
-                      >
-                        <dt className="text-xs text-gray-500">
-                          {field.replaceAll("_", " ")}
-                        </dt>
-                        <dd className="font-medium text-gray-900 break-words">
-                          {value === null ? "Empty" : String(value)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+                  {action.operation === "delete" && (
+                    <p className="mb-2 text-sm text-red-700">
+                      This record will be deleted. Snapshot of what will be
+                      removed:
+                    </p>
+                  )}
+                  <div className="overflow-x-auto" tabIndex={0} aria-label={`Changes to ${action.targetLabel}`}>
+                  <table className="w-full min-w-[520px] text-sm">
+                    <thead>
+                      <tr className="text-left text-xs text-gray-500">
+                        <th scope="col" className="py-1 pr-3 font-medium">Field</th>
+                        <th scope="col" className="py-1 pr-3 font-medium">Before</th>
+                        <th scope="col" className="py-1 font-medium">After</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {buildDiffRows(action as AiActionLike).map((row) => (
+                        <tr key={row.field}>
+                          <th scope="row" className="py-2 pr-3 align-top font-medium text-gray-700">
+                            {row.field.replaceAll("_", " ")}
+                          </th>
+                          <td className="py-2 pr-3 align-top text-gray-500">
+                            <span className="whitespace-pre-wrap break-words">{row.before}</span>
+                          </td>
+                          <td className="py-2 align-top font-medium text-gray-900">
+                            <span aria-hidden="true" className="mr-1 text-gray-400">→</span>
+                            <span className="whitespace-pre-wrap break-words">{row.after}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  </div>
                 </div>
               ))}
               <div className="flex flex-wrap gap-3 pt-2">
-                <Button onClick={applyPreview} loading={applying}>
+                <Button
+                  onClick={applyPreview}
+                  loading={applying}
+                  disabled={previewExpiry(preview.created_at).expired}
+                >
                   <CheckCircle2 className="w-4 h-4 mr-2" /> Approve and apply
                 </Button>
                 <Button
                   variant="ghost"
-                  onClick={() => setPreview(null)}
+                  onClick={discardPreview}
+                  loading={discarding}
                   disabled={applying}
                 >
                   Discard preview
@@ -340,9 +415,14 @@ export default function AiAssistantPage() {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-500">
-              No changes are proposed. Nothing can be applied.
-            </p>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                No changes are proposed. Nothing can be applied.
+              </p>
+              <Button variant="ghost" onClick={discardPreview} loading={discarding}>
+                Discard preview
+              </Button>
+            </div>
           )}
         </section>
       )}
@@ -361,7 +441,7 @@ export default function AiAssistantPage() {
           {history.length === 0 ? (
             <p className="p-5 text-sm text-gray-500">No AI requests yet.</p>
           ) : (
-            history.map((item) => (
+            history.filter((item) => !hiddenIds.has(item.id)).map((item) => (
               <div
                 key={item.id}
                 className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -372,13 +452,18 @@ export default function AiAssistantPage() {
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
                     {new Date(item.created_at).toLocaleString()} ·{" "}
-                    {item.status.replace("_", " ")}
+                    <span className={item.status === "failed" ? "font-semibold text-red-600" : undefined}>
+                      {historyStatusLabel(item.status)}
+                    </span>
+                    {item.status === "pending" && previewExpiry(item.created_at).expired
+                      ? " · expired"
+                      : ""}
                   </p>
                   {item.error && (
                     <p className="text-xs text-red-600 mt-1">{item.error}</p>
                   )}
                 </div>
-                {item.status === "pending" && (
+                {item.status === "pending" && !previewExpiry(item.created_at).expired && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -418,6 +503,37 @@ export default function AiAssistantPage() {
             ))
           )}
         </div>
+        {historyTotal > HISTORY_PAGE_SIZE && (
+          <div className="flex items-center justify-between border-t border-gray-100 p-4">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={historyPage <= 1}
+              onClick={() => {
+                const page = historyPage - 1;
+                setHistoryPage(page);
+                void loadHistory(page);
+              }}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-gray-500">
+              Page {historyPage} of {Math.ceil(historyTotal / HISTORY_PAGE_SIZE)} ({historyTotal} requests)
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={historyPage >= Math.ceil(historyTotal / HISTORY_PAGE_SIZE)}
+              onClick={() => {
+                const page = historyPage + 1;
+                setHistoryPage(page);
+                void loadHistory(page);
+              }}
+            >
+              Next
+            </Button>
+          </div>
+        )}
       </section>
       <Modal
         isOpen={!!undoTarget}

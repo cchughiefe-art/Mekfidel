@@ -6,6 +6,7 @@ import {
 } from "@/lib/utils/admin-actions";
 
 import { createElement, useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,7 @@ export default function AdminServicesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Service | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -82,7 +84,8 @@ export default function AdminServicesPage() {
       const { data, error: queryError1 } = await supabase
         .from("services")
         .select("*")
-        .order("order_index", { ascending: true });
+        .order("order_index", { ascending: true })
+        .range(0, 499);
       if (queryError1) throw queryError1;
       return (data || []) as Service[];
     },
@@ -90,14 +93,14 @@ export default function AdminServicesPage() {
 
   const filteredServices = useMemo(() => {
     if (!services) return [];
-    if (!search.trim()) return services;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return services;
+    const q = debouncedSearch.toLowerCase();
     return services.filter(
       (s) =>
         s.title.toLowerCase().includes(q) ||
         s.description.toLowerCase().includes(q),
     );
-  }, [services, search]);
+  }, [services, debouncedSearch]);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -250,6 +253,7 @@ export default function AdminServicesPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
         <input
+          aria-label="Search services"
           type="text"
           placeholder="Search services..."
           value={search}
@@ -259,27 +263,27 @@ export default function AdminServicesPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="bg-gray-50">
-              <th className="w-12 px-2 py-4"></th>
-              <th className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="w-12 px-2 py-4"></th>
+              <th scope="col" className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
                 Icon
               </th>
-              <th className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
                 Title
               </th>
-              <th className="text-left px-4 py-4 text-sm font-semibold text-gray-600 hidden md:table-cell">
+              <th scope="col" className="text-left px-4 py-4 text-sm font-semibold text-gray-600 hidden md:table-cell">
                 Description
               </th>
-              <th className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
                 Order
               </th>
-              <th className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
                 Status
               </th>
-              <th className="text-right px-4 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-right px-4 py-4 text-sm font-semibold text-gray-600">
                 Actions
               </th>
             </tr>
@@ -467,10 +471,10 @@ export default function AdminServicesPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="services-icon-1" className="block text-sm font-medium text-gray-700">
                 Icon
               </label>
-              <select
+              <select id="services-icon-1"
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -483,10 +487,10 @@ export default function AdminServicesPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="services-color-theme-2" className="block text-sm font-medium text-gray-700">
                 Color Theme
               </label>
-              <select
+              <select id="services-color-theme-2"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -549,10 +553,10 @@ export default function AdminServicesPage() {
               onChange={(e) => setOrderIndex(parseInt(e.target.value) || 0)}
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="services-status-3" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
-              <select
+              <select id="services-status-3"
                 value={isActive ? "true" : "false"}
                 onChange={(e) => setIsActive(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"

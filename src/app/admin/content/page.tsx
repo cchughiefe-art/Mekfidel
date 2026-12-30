@@ -47,7 +47,8 @@ export default function PageText() {
         .from(resource)
         .select("*")
         .order("sort_order")
-        .order("id");
+        .order("id")
+        .range(0, 499);
       if (error) throw error;
       return data as Row[];
     },

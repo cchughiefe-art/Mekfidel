@@ -19,12 +19,12 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div className={cn('flex flex-col items-center justify-center py-16 px-4', className)}>
-      <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-6">
-        {icon || <PackageOpen className="w-10 h-10 text-gray-400" />}
+    <div className={cn('flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white/70 px-6 py-16 text-center', className)}>
+      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100">
+        {icon || <PackageOpen className="w-10 h-10" aria-hidden="true" />}
       </div>
-      <h3 className="text-xl font-semibold text-gray-900 mb-2">{title}</h3>
-      <p className="text-gray-500 text-center max-w-sm mb-6">{description}</p>
+      <h3 className="mb-2 text-xl font-bold text-slate-900">{title}</h3>
+      <p className="mb-6 max-w-md text-center leading-relaxed text-slate-600">{description}</p>
       {action}
     </div>
   );

@@ -1,42 +1,38 @@
 import { manualAction, adminError } from "@/lib/ai-cms/manual";
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import {
+  listPublicCms,
+  publicCmsError,
+  publicJson,
+} from "@/lib/api/public-cms";
+import { readJsonBody } from "@/lib/server/api-helpers";
 
-// GET - Fetch all navigation items or by location
+const LOCATIONS = [
+  "header",
+  "footer_main",
+  "footer_quick",
+  "footer_categories",
+  "mobile",
+];
+
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const location = searchParams.get("location");
-
-    const supabase = createServiceClient();
-    let query = supabase
-      .from("navigation_items")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (location) {
-      query = query.eq("location", location);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return NextResponse.json(data);
-  } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Request failed" },
-      { status: 500 },
-    );
+  const location = new URL(request.url).searchParams.get("location");
+  const filters: Array<[string, unknown]> = [["is_active", true]];
+  if (location) {
+    if (!LOCATIONS.includes(location)) return publicJson([]);
+    filters.push(["location", location]);
   }
+  const data = await listPublicCms("navigation_items", { filters });
+  if (!data) return publicCmsError();
+  return publicJson(data);
 }
 
 export async function POST(request: Request) {
   try {
-    return NextResponse.json(
-      await manualAction("navigation_items", "create", await request.json()),
-      { status: 201 },
-    );
+    const body = (await readJsonBody(request)) as Record<string, unknown>;
+    return NextResponse.json(await manualAction("navigation_items", "create", body), {
+      status: 201,
+    });
   } catch (error) {
     return adminError(error);
   }

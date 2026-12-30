@@ -1,3 +1,6 @@
+-- ARCHIVED / LEGACY: canonical schema changes live in supabase/migrations/
+-- (see DATABASE_SETUP.md). Do not apply this file to production; later
+-- migrations supersede its policies and functions.
 -- Mekfidel AI CMS Assistant audit log and rollback storage.
 -- Run once in the Supabase SQL Editor before enabling the assistant in Vercel.
 

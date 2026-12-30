@@ -1,5 +1,10 @@
 -- ============================================================
--- MEKFIDEL CMS - COMPLETE IDEMPOTENT DATABASE BOOTSTRAP
+-- MEKFIDEL CMS - COMPLETE IDEMPOTENT DATABASE BOOTSTRAP (LEGACY BOOTSTRAP)
+-- Canonical schema changes live in supabase/migrations/ (see
+-- DATABASE_SETUP.md). Use this file only to bootstrap a brand-new project,
+-- then apply every migration in filename order. Do not re-run it on a
+-- migrated production database to "repair" policies: migrations own RLS,
+-- column grants and functions after bootstrap.
 -- Safe for both new projects and existing projects with partial schemas.
 -- ============================================================
 -- This file contains all database schema, indexes, triggers, RLS, and seed data
@@ -241,7 +246,7 @@ RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles
@@ -251,6 +256,23 @@ $$;
 
 REVOKE ALL ON FUNCTION public.is_cms_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_cms_admin() TO authenticated;
+
+-- Administrator-only helper (role = 'admin'). Orders, customers, settings
+-- and profiles must use this, never is_cms_admin() (which includes editors).
+CREATE OR REPLACE FUNCTION public.is_cms_administrator()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$$;
+REVOKE ALL ON FUNCTION public.is_cms_administrator() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_cms_administrator() TO anon, authenticated;
 
 -- ============================================================
 -- MEDIA (Existing)
@@ -597,7 +619,7 @@ BEGIN
   VALUES (NEW.id, NEW.email, COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.email), 'viewer');
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
 CREATE OR REPLACE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
@@ -652,7 +674,12 @@ BEGIN
         'Admin full footer_sections', 'Admin full social_links',
         'Admin full uploaded_icons', 'Admin full content_blocks',
         'Admin full company_info', 'Admins read own AI change requests',
-        'Admins manage AI change requests'
+        'Admins manage AI change requests',
+        'Administrator orders', 'Administrator order items',
+        'Administrator customers', 'Administrator profiles',
+        'Public settings', 'Administrator settings',
+        'Admin orders', 'Admin order items', 'Admin customers',
+        'Read own profile', 'Admin profiles', 'Admin settings'
       )
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS %I ON %I.%I',
@@ -681,20 +708,20 @@ CREATE POLICY "Public read uploaded_icons" ON uploaded_icons FOR SELECT USING (t
 CREATE POLICY "Public read content_blocks" ON content_blocks FOR SELECT USING (is_active = true);
 CREATE POLICY "Public read company_info" ON company_info FOR SELECT USING (is_active = true);
 CREATE POLICY "Users read own profile" ON profiles FOR SELECT USING (auth.uid() = id);
-CREATE POLICY "Admins read profiles" ON profiles FOR SELECT USING (public.is_cms_admin());
+CREATE POLICY "Admins read profiles" ON profiles FOR SELECT USING (public.is_cms_administrator());
 
 -- Admin full access (existing)
 CREATE POLICY "Admin full access" ON categories FOR ALL USING (public.is_cms_admin());
 CREATE POLICY "Admin full access" ON brands FOR ALL USING (public.is_cms_admin());
 CREATE POLICY "Admin full access" ON products FOR ALL USING (public.is_cms_admin());
-CREATE POLICY "Admin full access" ON orders FOR ALL USING (public.is_cms_admin());
-CREATE POLICY "Admin full access" ON order_items FOR ALL USING (public.is_cms_admin());
-CREATE POLICY "Admin full access" ON customers FOR ALL USING (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON orders FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
+CREATE POLICY "Admin full access" ON order_items FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
+CREATE POLICY "Admin full access" ON customers FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
 CREATE POLICY "Admin full access" ON screen_compatibility FOR ALL USING (public.is_cms_admin());
 CREATE POLICY "Admin full access" ON blog_posts FOR ALL USING (public.is_cms_admin());
 CREATE POLICY "Admin full access" ON faqs FOR ALL USING (public.is_cms_admin());
 CREATE POLICY "Admin full access" ON testimonials FOR ALL USING (public.is_cms_admin());
-CREATE POLICY "Admin full access" ON settings FOR ALL USING (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON settings FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
 CREATE POLICY "Admin full access" ON services FOR ALL USING (public.is_cms_admin());
 CREATE POLICY "Admin full access" ON media FOR ALL USING (public.is_cms_admin());
 
@@ -716,6 +743,27 @@ CREATE POLICY "Admins read own AI change requests"
 REVOKE ALL ON public.ai_change_requests FROM anon;
 REVOKE ALL ON public.ai_change_requests FROM authenticated;
 GRANT SELECT ON public.ai_change_requests TO authenticated;
+
+-- Private settings columns (added by later migrations) must never be
+-- readable by browser roles. The canonical grant list lives in
+-- supabase/migrations/20261230000000_fix_all_audit.sql; this guard keeps a
+-- bootstrap re-run from silently re-exposing them if they already exist.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'settings'
+      AND column_name = 'bank_transfer_details'
+  ) THEN
+    EXECUTE 'REVOKE SELECT ON public.settings FROM public, anon, authenticated';
+    EXECUTE 'GRANT SELECT (id, company_name, logo, phone, whatsapp, email,'
+      || ' address, business_hours, social_media, homepage_hero_title,'
+      || ' homepage_hero_subtitle, hero_banner, about_text, footer_text,'
+      || ' seo_title, seo_description, seo_keywords, google_maps_embed,'
+      || ' delivery_zones, returns_window_days, delivery_areas, updated_at)'
+      || ' ON public.settings TO anon, authenticated';
+  END IF;
+END $$;
 
 -- ============================================================
 -- INSERT DEFAULT SETTINGS

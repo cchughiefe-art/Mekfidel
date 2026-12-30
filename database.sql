@@ -1,5 +1,8 @@
 -- ============================================================
--- MEKFIDEL COMMUNICATION LTD - DATABASE SCHEMA
+-- MEKFIDEL COMMUNICATION LTD - DATABASE SCHEMA (ARCHIVED / LEGACY)
+-- Canonical schema changes live in supabase/migrations/ (see
+-- DATABASE_SETUP.md). Do not apply this file to production; it is kept
+-- only as historical reference and for local test table extraction.
 -- Supabase PostgreSQL Schema
 -- ============================================================
 
@@ -307,11 +310,26 @@ BEGIN
   VALUES (NEW.id, NEW.email, COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.email), 'viewer');
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
 CREATE OR REPLACE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+
+-- Security-definer helpers (fixed search_path; avoid recursive RLS checks).
+CREATE OR REPLACE FUNCTION public.is_cms_admin()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$ SELECT EXISTS (SELECT 1 FROM public.profiles
+  WHERE id = auth.uid() AND role IN ('admin', 'editor')) $$;
+CREATE OR REPLACE FUNCTION public.is_cms_administrator()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$ SELECT EXISTS (SELECT 1 FROM public.profiles
+  WHERE id = auth.uid() AND role = 'admin') $$;
+REVOKE ALL ON FUNCTION public.is_cms_admin(), public.is_cms_administrator() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_cms_admin(), public.is_cms_administrator()
+  TO anon, authenticated;
 
 -- ============================================================
 -- ROW LEVEL SECURITY
@@ -343,47 +361,22 @@ CREATE POLICY "Public read access" ON testimonials FOR SELECT USING (is_publishe
 CREATE POLICY "Public read access" ON settings FOR SELECT USING (true);
 CREATE POLICY "Public read access" ON services FOR SELECT USING (is_active = true);
 CREATE POLICY "Users read own profile" ON profiles FOR SELECT USING (auth.uid() = id);
+CREATE POLICY "Admins read profiles" ON profiles FOR SELECT USING (public.is_cms_administrator());
 
 -- Admin full access
-CREATE POLICY "Admin full access" ON categories FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON brands FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON products FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON orders FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON order_items FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON customers FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON screen_compatibility FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON blog_posts FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON faqs FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON testimonials FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON settings FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON services FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
-CREATE POLICY "Admin full access" ON media FOR ALL USING (
-  auth.uid() IN (SELECT id FROM profiles WHERE role IN ('admin', 'editor'))
-);
+CREATE POLICY "Admin full access" ON categories FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON brands FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON products FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON orders FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
+CREATE POLICY "Admin full access" ON order_items FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
+CREATE POLICY "Admin full access" ON customers FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
+CREATE POLICY "Admin full access" ON screen_compatibility FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON blog_posts FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON faqs FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON testimonials FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON settings FOR ALL USING (public.is_cms_administrator()) WITH CHECK (public.is_cms_administrator());
+CREATE POLICY "Admin full access" ON services FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
+CREATE POLICY "Admin full access" ON media FOR ALL USING (public.is_cms_admin()) WITH CHECK (public.is_cms_admin());
 
 -- ============================================================
 -- INSERT DEFAULT SETTINGS

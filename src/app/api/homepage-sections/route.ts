@@ -1,38 +1,37 @@
 import { manualAction, adminError } from "@/lib/ai-cms/manual";
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import { CMS_COLUMNS, publicCmsError, publicJson } from "@/lib/api/public-cms";
+import { publicClient } from "@/lib/supabase/public";
+import { readJsonBody } from "@/lib/server/api-helpers";
 
-// GET - Fetch all homepage sections
 export async function GET() {
-  try {
-    const supabase = createServiceClient();
-    const { data, error } = await supabase
-      .from("homepage_sections")
-      .select("*, feature_cards(*)")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (error) throw error;
-    return NextResponse.json(
-      data?.map((section) => ({
-        ...section,
-        feature_cards: section.feature_cards?.filter(
-          (card: { is_active: boolean }) => card.is_active,
+  const { data, error } = await publicClient()
+    .from("homepage_sections")
+    .select(
+      `${CMS_COLUMNS.homepage_sections},feature_cards(${CMS_COLUMNS.feature_cards})`,
+    )
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .limit(200);
+  if (error) return publicCmsError();
+  return publicJson(
+    (data || []).map((section) => ({
+      ...section,
+      feature_cards: (section.feature_cards || [])
+        .filter((card: { is_active: boolean }) => card.is_active)
+        .sort(
+          (a: { sort_order: number | null }, b: { sort_order: number | null }) =>
+            (a.sort_order || 0) - (b.sort_order || 0),
         ),
-      })),
-    );
-  } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Request failed" },
-      { status: 500 },
-    );
-  }
+    })),
+  );
 }
 
 export async function POST(request: Request) {
   try {
+    const body = (await readJsonBody(request)) as Record<string, unknown>;
     return NextResponse.json(
-      await manualAction("homepage_sections", "create", await request.json()),
+      await manualAction("homepage_sections", "create", body),
       { status: 201 },
     );
   } catch (error) {

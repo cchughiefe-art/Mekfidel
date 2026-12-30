@@ -83,53 +83,82 @@ export async function prepareActions(
       });
   }
   const seen = new Set<string>();
-  return Promise.all(
-    actions.map(async (action) => {
-      const changes = validateChanges(action.resource, action.changes);
-      if (
-        ["settings", "orders", "customers", "profiles", "media"].includes(
-          action.resource,
-        ) &&
-        action.operation !== "update"
-      ) {
-        throw new Error(
-          `${action.resource} supports updates only. Use its manual page for other actions.`,
-        );
-      }
-      if (
-        action.resource === "orders" &&
-        action.operation === "update" &&
-        Object.keys(changes).some((key) => key !== "status" && key !== "notes")
-      )
-        throw new Error("Order totals and inventory cannot be edited directly");
-      if (action.operation === "create") {
-        validateNewRecord(action.resource, changes);
-        if (RESOURCES[action.resource].fields.includes("slug") && !changes.slug)
-          changes.slug =
-            String(changes.name || changes.title || action.targetLabel)
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/^-|-$/g, "") +
-            "-" +
-            crypto.randomUUID().slice(0, 8);
-        return { ...action, changes, expected: null };
-      }
-      const key = `${action.resource}:${action.targetId}`;
-      if (seen.has(key))
-        throw new Error("A preview cannot change the same record twice");
-      seen.add(key);
-      const { data, error } = await supabase
-        .from(action.resource)
-        .select("*")
-        .eq("id", action.targetId!)
-        .single();
-      if (error || !data)
-        throw new Error(
-          `${action.targetLabel} could not be found. Refresh and try again.`,
-        );
-      return { ...action, changes, expected: data };
-    }),
-  );
+  const prepared: Array<AiAction & { expected: unknown }> = [];
+  // Bounded concurrency: at most 10 snapshot reads in flight.
+  for (let index = 0; index < actions.length; index += 10) {
+    const chunk = actions.slice(index, index + 10);
+    const results = await Promise.all(
+      chunk.map(async (action) => {
+        const changes = validateChanges(action.resource, action.changes);
+        if (
+          ["settings", "orders", "customers", "profiles", "media"].includes(
+            action.resource,
+          ) &&
+          action.operation !== "update"
+        ) {
+          throw new Error(
+            `${action.resource} supports updates only. Use its manual page for other actions.`,
+          );
+        }
+        if (
+          action.resource === "orders" &&
+          action.operation === "update" &&
+          Object.keys(changes).some(
+            (key) => key !== "status" && key !== "notes",
+          )
+        )
+          throw new Error(
+            "Order totals and inventory cannot be edited directly",
+          );
+        if (action.operation === "create") {
+          validateNewRecord(action.resource, changes);
+          if (
+            RESOURCES[action.resource].fields.includes("slug") &&
+            !changes.slug
+          )
+            changes.slug =
+              String(changes.name || changes.title || action.targetLabel)
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "") +
+              "-" +
+              crypto.randomUUID().slice(0, 8);
+          return { ...action, changes, expected: null };
+        }
+        const key = `${action.resource}:${action.targetId}`;
+        if (seen.has(key))
+          throw new Error("A preview cannot change the same record twice");
+        seen.add(key);
+        // Audit snapshot minimisation: for updates, store only the changed
+        // fields' before-values (never a full row, never private settings
+        // or customer PII beyond a field the admin is actually changing).
+        // execute_admin_preview compares by containment. Deletes keep a
+        // fuller snapshot because undo must restore the record.
+        const columns =
+          action.operation === "delete"
+            ? "*"
+            : ["id", ...Object.keys(changes)].join(",");
+        const { data, error } = await supabase
+          .from(action.resource)
+          .select(columns)
+          .eq("id", action.targetId!)
+          .single();
+        if (error || !data)
+          throw new Error(
+            `${action.targetLabel} could not be found. Refresh and try again.`,
+          );
+        const expected = { ...(data as unknown as Record<string, unknown>) };
+        if (action.resource === "settings") {
+          delete expected.bank_transfer_details;
+          delete expected.notification_email;
+          delete expected.telegram_chat_id;
+        }
+        return { ...action, changes, expected };
+      }),
+    );
+    prepared.push(...results);
+  }
+  return prepared;
 }
 export async function createAiPlan(
   supabase: SupabaseClient,
@@ -184,7 +213,8 @@ export async function createAiPlan(
         .limit(8);
       if (base.error) throw new Error(`Could not load ${resource}`);
       let matches: Record<string, unknown>[] = [];
-      if (terms.length) {
+      // Customers are identified by ID only in AI context (no name search).
+      if (terms.length && config.primaryField !== "id") {
         const result = await supabase
           .from(resource)
           .select(config.context)

@@ -1,3 +1,6 @@
+-- ARCHIVED / LEGACY: canonical schema changes live in supabase/migrations/
+-- (see DATABASE_SETUP.md). Do not apply this file to production; later
+-- migrations supersede its policies and functions.
 -- ============================================================
 -- SERVICES TABLE
 -- Production-ready services table for Mekfidel Communication Ltd

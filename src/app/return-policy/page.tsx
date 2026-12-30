@@ -2,11 +2,15 @@ import Link from "next/link";
 import { publicSettings } from "@/lib/supabase/public";
 import { displayPhone } from "@/lib/site/contact";
 import type { Metadata } from "next";
+import { POLICY_LAST_UPDATED } from "@/lib/site/seo";
 
 export const metadata: Metadata = {
   title: "Return Policy",
   description: "Returns, exchanges and warranty claims for Mekfidel Communication Ltd orders.",
+  alternates: { canonical: "/return-policy" },
 };
+
+export const revalidate = 300;
 export default async function ReturnPolicyPage() {
   const settings = await publicSettings();
   return (
@@ -16,8 +20,8 @@ export default async function ReturnPolicyPage() {
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
             Return Policy
           </h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto">
-            Contact the shop for policy enquiries
+          <p className="text-xl text-white max-w-2xl mx-auto">
+            Effective and last updated: {POLICY_LAST_UPDATED}
           </p>
         </div>
       </section>
@@ -33,7 +37,7 @@ export default async function ReturnPolicyPage() {
 
           <h2>Return Period</h2>
           <p>
-            You have <strong>{settings.returns_window_days} days</strong> from the date of delivery to
+            You have{" "}<strong>{settings.returns_window_days} days</strong>{" "}from the date of delivery to
             request a return for most products. Items must be unused and in the
             same condition as received.
           </p>
@@ -61,7 +65,7 @@ export default async function ReturnPolicyPage() {
 
           <h2>Return Process</h2>
           <ol>
-            <li>Contact us within {settings.returns_window_days} days of delivery</li>
+            <li>Contact us within{" "}{settings.returns_window_days}{" "}days of delivery</li>
             <li>Provide your order number and reason for return</li>
             <li>We will provide return instructions</li>
             <li>Ship the item back to us (return shipping may apply)</li>
@@ -78,7 +82,7 @@ export default async function ReturnPolicyPage() {
           <h2>Exchanges</h2>
           <p>
             For defective or incorrect items, we offer exchanges. Contact us
-            within {settings.returns_window_days} days of delivery to arrange an exchange.
+            within{" "}{settings.returns_window_days}{" "}days of delivery to arrange an exchange.
           </p>
 
           <h2>Warranty Claims</h2>

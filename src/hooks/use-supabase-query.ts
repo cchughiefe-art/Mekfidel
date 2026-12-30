@@ -3,6 +3,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import type { CmsResource } from "@/lib/ai-cms/types";
 import toast from "react-hot-toast";
+import {
+  PUBLIC_SETTINGS_SELECT,
+  type PublicSettingsRow,
+} from "@/lib/site/settings-columns";
 
 const supabase = typeof window !== "undefined" ? createClient() : null;
 
@@ -83,24 +87,29 @@ export function useSupabaseDelete(table: string, _invalidateKeys: string[][]) {
 }
 
 export function useSettings() {
-  return useQuery({
+  // Typed as the row shape for existing consumers; runtime value is null
+  // when Supabase is unavailable and components render fallbacks.
+  const query = useQuery<PublicSettingsRow>({
     queryKey: ["settings"],
     queryFn: async () => {
       // Settings are decorative on public pages: when Supabase is paused or
       // unreachable, return null and let components render fallbacks
       // (and hide phone/WhatsApp CTAs) instead of erroring the page.
-      if (!supabase) return null;
+      if (!supabase) return null as unknown as PublicSettingsRow;
       try {
         const { data, error } = await supabase
           .from("settings")
-          .select("*")
+          // Explicit public columns only: private settings (bank details,
+          // notification destinations) must never reach the browser here.
+          .select(PUBLIC_SETTINGS_SELECT)
           .single();
-        if (error) return null;
-        return data;
+        if (error) return null as unknown as PublicSettingsRow;
+        return data as PublicSettingsRow;
       } catch {
-        return null;
+        return null as unknown as PublicSettingsRow;
       }
     },
     staleTime: 5 * 60 * 1000,
   });
+  return query as typeof query & { data: PublicSettingsRow };
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils/cn';
-import { ImageIcon } from 'lucide-react';
+import { Smartphone } from 'lucide-react';
 
 interface PlaceholderImageProps {
   className?: string;
@@ -16,9 +16,9 @@ export function PlaceholderImage({ className, text }: PlaceholderImageProps) {
         className
       )}
     >
-      <div className="flex flex-col items-center gap-2 text-gray-400">
-        <ImageIcon className="w-10 h-10" />
-        {text && <span className="text-sm">{text}</span>}
+      <div className="flex max-w-[85%] flex-col items-center gap-3 text-center text-blue-900">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/80 shadow-xs ring-1 ring-blue-100"><Smartphone className="h-7 w-7 text-blue-700" aria-hidden="true" /></span>
+        {text && <span className="line-clamp-2 text-xs font-semibold leading-snug text-slate-600">{text}</span>}
       </div>
     </div>
   );

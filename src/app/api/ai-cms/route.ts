@@ -5,6 +5,12 @@ import {
   createServiceRoleClient,
 } from "@/lib/supabase/server";
 import { createAiPlan, providerAvailability } from "@/lib/ai-cms/server";
+import { adminError } from "@/lib/ai-cms/manual";
+import {
+  fetchOrderStatuses,
+  notifyOrderStatusChange,
+} from "@/lib/notifications/outbox";
+import { consumeLimit, readJsonBody } from "@/lib/server/api-helpers";
 
 const requestSchema = z.discriminatedUnion("operation", [
   z.object({
@@ -14,13 +20,36 @@ const requestSchema = z.discriminatedUnion("operation", [
   }),
   z.object({ operation: z.literal("apply"), requestId: z.string().uuid() }),
   z.object({ operation: z.literal("rollback"), requestId: z.string().uuid() }),
+  z.object({ operation: z.literal("discard"), requestId: z.string().uuid() }),
 ]);
 
+const PREVIEW_TTL_MS = 60 * 60 * 1000;
+
+async function callerRole(
+  supabase: Awaited<ReturnType<typeof createAdminClient>>,
+  userId: string,
+) {
+  const { data } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .single();
+  return data?.role ?? null;
+}
+
 function errorResponse(error: unknown) {
-  const message = error instanceof Error ? error.message : "Unexpected error";
-  const status =
-    message === "Unauthorized" ? 401 : message === "Forbidden" ? 403 : 400;
-  return NextResponse.json({ error: message }, { status });
+  return adminError(error);
+}
+
+/** Strip audit snapshots (expected before-values) from API responses. */
+function redactActions(actions: unknown) {
+  if (!Array.isArray(actions)) return actions;
+  return actions.map((action) => {
+    if (!action || typeof action !== "object") return action;
+    const rest = { ...(action as Record<string, unknown>) };
+    delete rest.expected;
+    return rest;
+  });
 }
 
 export async function GET(request: Request) {
@@ -34,41 +63,63 @@ export async function GET(request: Request) {
     const requestId = new URL(request.url).searchParams.get("requestId");
     if (requestId) {
       z.string().uuid().parse(requestId);
-      const { data, error } = await auditClient
+      const isAdmin = (await callerRole(supabase, user.id)) === "admin";
+      let query = auditClient
         .from("ai_change_requests")
-        .select("*")
-        .eq("id", requestId)
-        .eq("created_by", user.id)
-        .single();
+        .select("id,created_at,status,summary,answer,warnings,actions,provider,model")
+        .eq("id", requestId);
+      if (!isAdmin) query = query.eq("created_by", user.id);
+      const { data, error } = await query.single();
       if (error) throw new Error("Preview could not be found");
       return NextResponse.json({
         requestId: data.id,
+        created_at: data.created_at,
+        status: data.status,
         plan: {
           summary: data.summary,
           answer: data.answer || "",
           warnings: data.warnings || [],
-          actions: data.actions,
+          actions: redactActions(data.actions),
           provider: data.provider,
           model: data.model,
         },
       });
     }
-    const { data, error } = await auditClient
+    const params = new URL(request.url).searchParams;
+    const limit = Math.min(
+      50,
+      Math.max(1, Number.parseInt(params.get("limit") || "20", 10) || 20),
+    );
+    const offset = Math.max(
+      0,
+      Number.parseInt(params.get("offset") || "0", 10) || 0,
+    );
+    // Admins see the whole team's history; editors see only their own.
+    const isAdmin = (await callerRole(supabase, user.id)) === "admin";
+    let query = auditClient
       .from("ai_change_requests")
       .select(
-        "id,created_at,instruction,summary,status,applied_at,rolled_back_at,error,actions,provider,model",
+        "id,created_at,created_by,instruction,summary,status,applied_at,rolled_back_at,error,actions,provider,model",
+        { count: "exact" },
       )
-      .order("created_at", { ascending: false })
-      .eq("created_by", user.id)
-      .limit(20);
-    if (error) throw error;
+      .order("created_at", { ascending: false });
+    if (!isAdmin) query = query.eq("created_by", user.id);
+    const { data, error, count } = await query.range(
+      offset,
+      offset + limit - 1,
+    );
+    if (error) throw new Error("History could not be loaded");
     return NextResponse.json({
       history: data?.map((item) => ({
         ...item,
+        actions: redactActions(item.actions),
         canUndo: !item.actions?.some(
           (action: { resource: string }) => action.resource === "orders",
         ),
       })),
+      total: count ?? data?.length ?? 0,
+      limit,
+      offset,
       providers: providerAvailability(),
     });
   } catch (error) {
@@ -84,15 +135,17 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (!user) throw new Error("Unauthorized");
     const auditClient = createServiceRoleClient();
-    const input = requestSchema.parse(await request.json());
+    const input = requestSchema.parse(await readJsonBody(request, 65536));
 
     if (input.operation === "plan") {
       await createAdminClient(true);
-      const { data: allowed, error: limitError } = await auditClient.rpc(
-        "consume_request_limit",
-        { p_key: "admin-ai:" + user.id, p_limit: 30, p_seconds: 3600 },
+      const allowed = await consumeLimit(
+        auditClient,
+        "admin-ai-plan",
+        user.id,
+        30,
+        3600,
       );
-      if (limitError) throw new Error("Could not verify AI request allowance");
       if (!allowed)
         return NextResponse.json(
           {
@@ -119,19 +172,75 @@ export async function POST(request: Request) {
           actions: plan.actions,
           status: "pending",
         })
-        .select("id")
+        .select("id,created_at")
         .single();
-      if (error) throw error;
-      return NextResponse.json({ requestId: data.id, plan });
+      if (error) throw new Error("Preview could not be saved");
+      return NextResponse.json({
+        requestId: data.id,
+        created_at: data.created_at,
+        status: "pending",
+        plan: { ...plan, actions: redactActions(plan.actions) },
+      });
     }
 
-    const { error: fetchError } = await auditClient
+    const allowed = await consumeLimit(
+      auditClient,
+      "admin-ai-apply",
+      user.id,
+      60,
+      3600,
+    );
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Too many changes this hour. Please wait and try again." },
+        { status: 429 },
+      );
+    const { data: existing, error: fetchError } = await auditClient
       .from("ai_change_requests")
-      .select("*")
+      .select("id,status,created_at,actions,rollback_actions")
       .eq("id", input.requestId)
       .eq("created_by", user.id)
       .single();
-    if (fetchError) throw fetchError;
+    if (fetchError) throw new Error("Preview could not be found");
+    if (input.operation === "discard") {
+      if (existing.status !== "pending")
+        throw new Error("Only a pending preview can be discarded");
+      const { data: updated, error: discardError } = await auditClient
+        .from("ai_change_requests")
+        .update({ status: "discarded" })
+        .eq("id", input.requestId)
+        .eq("created_by", user.id)
+        .eq("status", "pending")
+        .select("id");
+      if (discardError) throw new Error("Preview could not be discarded");
+      if (!updated?.length)
+        throw new Error("This preview has already been processed");
+      return NextResponse.json({ success: true, status: "discarded" });
+    }
+
+    if (
+      input.operation === "apply" &&
+      existing.status === "pending" &&
+      Date.now() - new Date(existing.created_at).getTime() > PREVIEW_TTL_MS
+    ) {
+      throw new Error(
+        "This preview has expired (previews last 1 hour). Generate a fresh preview so it reflects current data.",
+      );
+    }
+
+    const relevantActions = (
+      input.operation === "rollback"
+        ? existing.rollback_actions
+        : existing.actions
+    ) as Array<Record<string, unknown>> | null;
+    const orderIds = (relevantActions || [])
+      .filter(
+        (action) =>
+          action.resource === "orders" &&
+          typeof action.targetId === "string",
+      )
+      .map((action) => action.targetId as string);
+    const previousStatuses = await fetchOrderStatuses(auditClient, orderIds);
 
     const { data: result, error: actionError } = await auditClient.rpc(
       "execute_admin_preview",
@@ -142,6 +251,12 @@ export async function POST(request: Request) {
       },
     );
     if (actionError) throw new Error(actionError.message);
+    for (const orderId of orderIds)
+      await notifyOrderStatusChange(
+        auditClient,
+        orderId,
+        previousStatuses.get(orderId),
+      );
     return NextResponse.json({ success: true, result });
   } catch (error) {
     return errorResponse(error);

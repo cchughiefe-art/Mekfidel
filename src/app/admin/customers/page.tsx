@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/ui/spinner";
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 
 export default function AdminCustomersPage() {
   const supabase = createClient();
@@ -20,17 +21,18 @@ export default function AdminCustomersPage() {
   const [editing, setEditing] = useState<Record<string, string> | null>(null);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
 
   const { data: customers, isLoading } = useQuery({
-    queryKey: ["admin-customers", search, page],
+    queryKey: ["admin-customers", debouncedSearch, page],
     queryFn: async () => {
       let query = supabase
         .from("customers")
-        .select("*")
+        .select("id,name,email,phone,address,state,city,total_orders,total_spent,created_at")
         .order("created_at", { ascending: false });
-      if (search)
+      if (debouncedSearch)
         query = query.or(
-          `name.ilike.%${searchTerm(search)}%,email.ilike.%${searchTerm(search)}%,phone.ilike.%${searchTerm(search)}%`,
+          `name.ilike.%${searchTerm(debouncedSearch)}%,email.ilike.%${searchTerm(debouncedSearch)}%,phone.ilike.%${searchTerm(debouncedSearch)}%`,
         );
       const { data, error } = await query
         .order("id")
@@ -50,7 +52,8 @@ export default function AdminCustomersPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
         <input
-          type="text"
+          aria-label="Search customers"
+          type="search"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -61,23 +64,23 @@ export default function AdminCustomersPage() {
         />
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="bg-gray-50">
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Name
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Email
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Phone
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Orders
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Location
               </th>
             </tr>

@@ -2,6 +2,7 @@
 import { saveAdminRecord, deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export default function AdminHomepagePage() {
   );
   const [editingStat, setEditingStat] = useState<Statistic | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
 
   // Section form
   const [sectionKey, setSectionKey] = useState("");
@@ -92,7 +94,8 @@ export default function AdminHomepagePage() {
       const { data, error: queryError1 } = await supabase
         .from("homepage_sections")
         .select("*, feature_cards(*)")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499); // bounded owner-curated list
       if (queryError1) throw queryError1;
       return (data || []) as HomepageSection[];
     },
@@ -104,7 +107,8 @@ export default function AdminHomepagePage() {
       const { data, error: queryError2 } = await supabase
         .from("feature_cards")
         .select("*")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499); // bounded owner-curated list
       if (queryError2) throw queryError2;
       return (data || []) as FeatureCard[];
     },
@@ -117,7 +121,8 @@ export default function AdminHomepagePage() {
         .from("statistics")
         .select("*")
         .eq("context", "homepage")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499); // bounded owner-curated list
       if (queryError3) throw queryError3;
       return (data || []) as Statistic[];
     },
@@ -414,32 +419,32 @@ export default function AdminHomepagePage() {
 
   const filteredSections = useMemo(() => {
     if (!sections) return [];
-    if (!search.trim()) return sections;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return sections;
+    const q = debouncedSearch.toLowerCase();
     return sections.filter(
       (s) =>
         s.title?.toLowerCase().includes(q) ||
         s.section_key.toLowerCase().includes(q),
     );
-  }, [sections, search]);
+  }, [sections, debouncedSearch]);
 
   const filteredFeatures = useMemo(() => {
     if (!features) return [];
-    if (!search.trim()) return features;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return features;
+    const q = debouncedSearch.toLowerCase();
     return features.filter(
       (f) =>
         f.title.toLowerCase().includes(q) ||
         f.description?.toLowerCase().includes(q),
     );
-  }, [features, search]);
+  }, [features, debouncedSearch]);
 
   const filteredStats = useMemo(() => {
     if (!stats) return [];
-    if (!search.trim()) return stats;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return stats;
+    const q = debouncedSearch.toLowerCase();
     return stats.filter((s) => s.label.toLowerCase().includes(q));
-  }, [stats, search]);
+  }, [stats, debouncedSearch]);
 
   return (
     <div className="space-y-6">
@@ -488,6 +493,7 @@ export default function AdminHomepagePage() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
+            aria-label="Search"
             type="text"
             placeholder={`Search ${activeTab}...`}
             value={search}
@@ -522,7 +528,7 @@ export default function AdminHomepagePage() {
 
       {/* Sections Tab */}
       {activeTab === "sections" && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
           {sectionsLoading ? (
             <div className="py-20">
               <Spinner />
@@ -533,25 +539,25 @@ export default function AdminHomepagePage() {
               description="Add your first homepage section"
             />
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="bg-gray-50">
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Order
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Key
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Title
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Type
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Status
                   </th>
-                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                     Actions
                   </th>
                 </tr>
@@ -633,7 +639,7 @@ export default function AdminHomepagePage() {
 
       {/* Features Tab */}
       {activeTab === "features" && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
           {featuresLoading ? (
             <div className="py-20">
               <Spinner />
@@ -644,25 +650,25 @@ export default function AdminHomepagePage() {
               description="Add your first feature card"
             />
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="bg-gray-50">
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Order
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Icon
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Title
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Description
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Status
                   </th>
-                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                     Actions
                   </th>
                 </tr>
@@ -742,7 +748,7 @@ export default function AdminHomepagePage() {
 
       {/* Stats Tab */}
       {activeTab === "stats" && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
           {statsLoading ? (
             <div className="py-20">
               <Spinner />
@@ -753,25 +759,25 @@ export default function AdminHomepagePage() {
               description="Add your first statistic"
             />
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="bg-gray-50">
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Order
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Icon
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Label
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Value
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Status
                   </th>
-                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                     Actions
                   </th>
                 </tr>
@@ -866,10 +872,10 @@ export default function AdminHomepagePage() {
               placeholder="e.g., hero, about_intro"
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="homepage-type-1" className="block text-sm font-medium text-gray-700">
                 Type
               </label>
-              <select
+              <select id="homepage-type-1"
                 value={sectionType}
                 onChange={(e) => setSectionType(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -931,10 +937,10 @@ export default function AdminHomepagePage() {
               }
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="homepage-status-2" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
-              <select
+              <select id="homepage-status-2"
                 value={sectionIsActive ? "true" : "false"}
                 onChange={(e) => setSectionIsActive(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -969,10 +975,10 @@ export default function AdminHomepagePage() {
       >
         <div className="space-y-5">
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="homepage-parent-section-3" className="block text-sm font-medium text-gray-700">
               Parent Section
             </label>
-            <select
+            <select id="homepage-parent-section-3"
               value={featureSectionId}
               onChange={(e) => setFeatureSectionId(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -999,10 +1005,10 @@ export default function AdminHomepagePage() {
           />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="homepage-icon-4" className="block text-sm font-medium text-gray-700">
                 Icon
               </label>
-              <select
+              <select id="homepage-icon-4"
                 value={featureIcon}
                 onChange={(e) => setFeatureIcon(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1015,10 +1021,10 @@ export default function AdminHomepagePage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="homepage-icon-color-5" className="block text-sm font-medium text-gray-700">
                 Icon Color
               </label>
-              <select
+              <select id="homepage-icon-color-5"
                 value={featureIconColor}
                 onChange={(e) => setFeatureIconColor(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1061,10 +1067,10 @@ export default function AdminHomepagePage() {
               }
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="homepage-status-6" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
-              <select
+              <select id="homepage-status-6"
                 value={featureIsActive ? "true" : "false"}
                 onChange={(e) => setFeatureIsActive(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1119,10 +1125,10 @@ export default function AdminHomepagePage() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="homepage-icon-7" className="block text-sm font-medium text-gray-700">
               Icon
             </label>
-            <select
+            <select id="homepage-icon-7"
               value={statIcon}
               onChange={(e) => setStatIcon(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1142,10 +1148,10 @@ export default function AdminHomepagePage() {
               onChange={(e) => setStatSortOrder(parseInt(e.target.value) || 0)}
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="homepage-status-8" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
-              <select
+              <select id="homepage-status-8"
                 value={statIsActive ? "true" : "false"}
                 onChange={(e) => setStatIsActive(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"

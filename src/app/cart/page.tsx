@@ -1,7 +1,7 @@
 "use client";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -85,8 +85,9 @@ export default function CartPage() {
     removeItem,
     clearCart,
     refreshCart,
+    pendingOrderKey,
+    clearPendingOrderKey,
   } = useCart();
-  const orderKey = useRef<{ key: string; body: string } | null>(null);
   const [receipt, setReceipt] = useState<{
     id: string;
     total: number;
@@ -95,8 +96,10 @@ export default function CartPage() {
     delivery_fee_confirmed?: boolean | null;
     grand_total?: number | null;
     payment_method?: string | null;
+    bank_transfer_details?: string | null;
     items?: Array<{ name: string; quantity: number }>;
   } | null>(null);
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const { data: settings } = useSettings();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -132,6 +135,8 @@ export default function CartPage() {
       }
       const orderData = {
         ...data,
+        // Honeypot: hidden field, always empty for real customers.
+        website: honeypotRef.current?.value || "",
         items: items.map((item) => ({
           product_id: item.product.id,
           quantity: item.quantity,
@@ -140,15 +145,13 @@ export default function CartPage() {
       };
 
       const encoded = JSON.stringify(orderData);
-      if (!orderKey.current || orderKey.current.body !== encoded)
-        orderKey.current = { key: crypto.randomUUID(), body: encoded };
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Idempotency-Key": orderKey.current.key,
+          "Idempotency-Key": pendingOrderKey(encoded),
         },
-        body: JSON.stringify(orderData),
+        body: encoded,
       });
 
       if (res.status === 409) await refreshCart();
@@ -166,10 +169,10 @@ export default function CartPage() {
         })),
       });
       clearCart();
+      clearPendingOrderKey();
       toast.success(
         "Order submitted successfully! We will contact you shortly.",
       );
-      orderKey.current = null;
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -184,13 +187,14 @@ export default function CartPage() {
   if (receipt)
     return (
       <section className="container-custom mx-auto max-w-2xl py-16">
-        <div className="rounded-2xl border bg-white p-8">
-          <h1 className="text-2xl font-bold">Your order request is received</h1>
-          <p className="mt-3 text-gray-600">
+        <div className="card relative overflow-hidden p-8 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-blue-600 before:to-red-600 sm:p-10">
+          <p className="eyebrow mb-3">Order request</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Your order request is received</h1>
+          <p className="mt-3 text-slate-600">
             Save this reference:{" "}
-            <strong className="break-all">{receipt.id}</strong>
+            <strong className="break-all rounded-lg bg-slate-100 px-2 py-1 font-mono text-sm text-slate-900">{receipt.id}</strong>
           </p>
-          <div className="mt-3 space-y-1">
+          <div className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-5 tabular-nums text-slate-700 ring-1 ring-inset ring-slate-100">
             <p>
               Product subtotal:{" "}
               {formatPrice(Number(receipt.subtotal ?? receipt.total))}
@@ -213,19 +217,19 @@ export default function CartPage() {
             )}
           </div>
           {receipt.payment_method === "bank_transfer" &&
-            settings?.bank_transfer_details && (
-              <div className="mt-4 rounded-xl bg-gray-50 p-4">
+            receipt.bank_transfer_details && (
+              <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
                 <p className="font-semibold">Bank transfer details</p>
-                <p className="whitespace-pre-line text-gray-600">
-                  {settings.bank_transfer_details}
+                <p className="whitespace-pre-line text-slate-600">
+                  {receipt.bank_transfer_details}
                 </p>
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mt-2 text-sm text-slate-600">
                   Please wait for our confirmation before transferring, and use
                   your order reference as the transfer narration.
                 </p>
               </div>
             )}
-          <p className="my-5 text-gray-600">
+          <p className="my-5 text-slate-600">
             This is a request for confirmation, not a payment receipt. Our team
             will confirm availability
             {receipt.delivery_fee_confirmed
@@ -258,7 +262,7 @@ export default function CartPage() {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex rounded-xl bg-green-600 px-6 py-3 font-semibold text-white"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-green-700 px-6 py-3 font-semibold text-white transition hover:bg-green-800 active:scale-[0.98]"
               >
                 Confirm on WhatsApp
               </a>
@@ -273,16 +277,18 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-6">
-            <ShoppingBag className="w-12 h-12 text-gray-400" />
+      <div className="flex min-h-[60vh] items-center justify-center bg-slate-50 px-4 py-16">
+        <div className="card w-full max-w-lg p-10 text-center">
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100">
+            <ShoppingBag className="h-12 w-12" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          <h1 className="mb-2 text-2xl font-bold tracking-tight text-slate-900">
             Your Cart is Empty
           </h1>
-          <p className="text-gray-500 mb-6">
-            Looks like you haven&apos;t added anything yet.
+          <p className="mb-6 leading-relaxed text-slate-600">
+            Looks like you haven&apos;t added anything yet. Browse screens,
+            tools and spare parts — we confirm fit and delivery before you
+            pay.
           </p>
           <Link href="/products">
             <Button variant="primary" size="lg">
@@ -296,15 +302,35 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container-custom py-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Checkout</h1>
+    <div className="min-h-screen bg-slate-50">
+      <div className="container-custom py-10">
+        <p className="eyebrow mb-3">Order request</p>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">Checkout</h1>
+        <ol className="mb-10 mt-6 grid gap-3 text-sm sm:grid-cols-3" aria-label="How checkout works">
+          {[
+            "1 · Send your order request",
+            "2 · We confirm part, delivery & payment",
+            "3 · Pay only after confirmation",
+          ].map((step, index) => (
+            <li
+              key={step}
+              className={`rounded-xl px-4 py-3 font-semibold ring-1 ring-inset ${
+                index === 0
+                  ? "bg-blue-600 text-white ring-blue-600"
+                  : "bg-white text-slate-700 ring-slate-200"
+              }`}
+              aria-current={index === 0 ? "step" : undefined}
+            >
+              {step}
+            </li>
+          ))}
+        </ol>
 
         <div className="grid lg:grid-cols-5 gap-8">
           {/* Order Form */}
           <div className="lg:col-span-3">
-            <div className="card p-8">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
+            <div className="card p-6 sm:p-8">
+              <h2 className="mb-6 text-xl font-bold tracking-tight text-slate-900">
                 Contact Information
               </h2>
               <form
@@ -314,6 +340,15 @@ export default function CartPage() {
                 }}
                 className="space-y-6"
               >
+                <input
+                  ref={honeypotRef}
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 <div className="grid sm:grid-cols-2 gap-6">
                   <Input
                     label="Full Name"
@@ -337,7 +372,7 @@ export default function CartPage() {
                   error={errors.customer_email?.message}
                 />
 
-                <h2 className="text-xl font-bold text-gray-900 pt-4 border-t border-gray-100">
+                <h2 className="border-t border-slate-100 pt-6 text-xl font-bold tracking-tight text-slate-900">
                   Delivery Information
                 </h2>
 
@@ -349,7 +384,7 @@ export default function CartPage() {
                 />
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-gray-700">
+                    <label className="block text-sm font-semibold text-slate-800">
                       State
                     </label>
                     <select {...register("state")} className="input-field">
@@ -361,7 +396,7 @@ export default function CartPage() {
                       ))}
                     </select>
                     {errors.state && (
-                      <p className="text-sm text-red-500">
+                      <p className="text-sm font-medium text-red-700" role="alert">
                         {errors.state.message}
                       </p>
                     )}
@@ -374,23 +409,24 @@ export default function CartPage() {
                   />
                 </div>
                 <fieldset className="space-y-2">
-                  <legend className="block text-sm font-medium text-gray-700">
+                  <legend className="block text-sm font-semibold text-slate-800">
                     Payment method
                   </legend>
                   {PAYMENT_METHODS.map((method) => (
                     <label
                       key={method}
-                      className="flex items-center gap-2 text-sm text-gray-700"
+                      className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-900 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-blue-600/15"
                     >
                       <input
                         type="radio"
                         value={method}
+                        className="h-4 w-4 shrink-0 accent-blue-600"
                         {...register("payment_method")}
                       />
                       {PAYMENT_METHOD_LABELS[method]}
                     </label>
                   ))}
-                  <p className="text-xs text-gray-400">
+                  <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-100">
                     We confirm availability
                     {totals.deliveryConfirmed
                       ? " and payment"
@@ -410,8 +446,8 @@ export default function CartPage() {
 
           {/* Order Summary */}
           <div className="lg:col-span-2">
-            <div className="card p-8 sticky top-24">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
+            <div className="card sticky top-24 overflow-hidden p-6 sm:p-8">
+              <h2 className="mb-6 text-xl font-bold tracking-tight text-slate-900">
                 Order Summary ({totalItems} item{totalItems !== 1 ? "s" : ""})
               </h2>
 
@@ -419,9 +455,9 @@ export default function CartPage() {
                 {items.map((item) => (
                   <div
                     key={item.product.id}
-                    className="flex gap-4 p-3 rounded-xl bg-gray-50"
+                    className="flex gap-4 rounded-2xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100"
                   >
-                    <div className="w-16 h-16 rounded-xl bg-gray-200 overflow-hidden flex-shrink-0">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
                       {item.product.images?.[0] ? (
                         <OptimizedImage
                           src={item.product.images[0]}
@@ -433,40 +469,40 @@ export default function CartPage() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-gray-900 text-sm line-clamp-1">
+                      <p className="font-medium text-slate-900 text-sm line-clamp-1">
                         {item.product.name}
                       </p>
-                      <p className="text-sm text-gray-500 mt-0.5">
+                      <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-600">
                         {formatPrice(item.product.price)}
                       </p>
                       <div className="flex items-center justify-between mt-2">
-                        <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
+                        <div className="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
                           <button
                             onClick={() =>
                               updateQuantity(item.product.id, item.quantity - 1)
                             }
-                            className="p-1 hover:bg-gray-100"
+                            className="flex h-9 w-9 items-center justify-center text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40"
                             disabled={item.quantity <= 1}
                             aria-label="Reduce quantity"
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          <span className="px-2 text-sm font-medium min-w-[20px] text-center">
+                          <span className="min-w-[28px] px-1 text-center text-sm font-bold tabular-nums" aria-live="polite">
                             {item.quantity}
                           </span>
                           <button
                             onClick={() =>
                               updateQuantity(item.product.id, item.quantity + 1)
                             }
-                            className="p-1 hover:bg-gray-100"
+                            className="flex h-9 w-9 items-center justify-center text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40"
                             aria-label="Add"
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                         <button
                           onClick={() => removeItem(item.product.id)}
-                          className="p-1 hover:bg-red-50 rounded text-gray-400 hover:text-red-500"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-700"
                           aria-label="Delete"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -477,19 +513,19 @@ export default function CartPage() {
                 ))}
               </div>
 
-              <div className="space-y-3 border-t border-gray-100 pt-4">
+              <div className="space-y-3 border-t border-slate-100 pt-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Subtotal</span>
-                  <span className="font-medium">{formatPrice(totalPrice)}</span>
+                  <span className="text-slate-600">Subtotal</span>
+                  <span className="font-semibold tabular-nums">{formatPrice(totalPrice)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">
+                  <span className="text-slate-600">
                     Delivery
                     {deliveryQuote.zoneName
                       ? ` (${deliveryQuote.zoneName})`
                       : ""}
                   </span>
-                  <span className="font-medium">
+                  <span className="text-right font-semibold tabular-nums">
                     {totals.deliveryConfirmed
                       ? formatPrice(totals.deliveryFee || 0)
                       : selectedState
@@ -497,9 +533,9 @@ export default function CartPage() {
                         : "Select your state"}
                   </span>
                 </div>
-                <div className="flex justify-between text-lg font-bold border-t border-gray-100 pt-3">
+                <div className="flex items-baseline justify-between gap-4 border-t border-slate-100 pt-4 text-lg font-bold">
                   <span>Total</span>
-                  <span className="text-blue-600">
+                  <span className="text-right tabular-nums text-blue-800">
                     {formatPrice(totals.grandTotal)}
                     {totals.deliveryConfirmed ? "" : " + delivery"}
                   </span>
@@ -518,7 +554,7 @@ export default function CartPage() {
                 Request order confirmation
               </Button>
 
-              <p className="text-xs text-gray-400 text-center mt-4">
+              <p className="mt-4 text-center text-xs leading-relaxed text-slate-600">
                 By submitting, you agree to our{" "}
                 <Link href="/terms" className="underline">
                   terms and conditions

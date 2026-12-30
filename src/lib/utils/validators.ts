@@ -37,6 +37,23 @@ export const brandSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
+/** Nigerian states (36 + FCT). "Abuja"/"FCT" are accepted aliases for the capital. */
+export const NIGERIAN_STATES = [
+  "Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno",
+  "Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa",
+  "Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger",
+  "Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe",
+  "Zamfara","Abuja",
+] as const;
+
+export function normalizeNigerianState(value: string): string | null {
+  const wanted = value.trim().toLowerCase();
+  if (wanted === "fct" || wanted === "federal capital territory") return "Abuja";
+  return (
+    NIGERIAN_STATES.find((state) => state.toLowerCase() === wanted) ?? null
+  );
+}
+
 export const orderSchema = z.object({
   customer_name: z.string().trim().min(2, "Name is required").max(120),
   customer_phone: z
@@ -50,7 +67,21 @@ export const orderSchema = z.object({
     .max(254)
     .toLowerCase(),
   customer_address: z.string().trim().min(5, "Address is required").max(500),
-  state: z.string().trim().min(2, "State is required").max(60),
+  state: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((value, ctx) => {
+      const normalized = normalizeNigerianState(value);
+      if (!normalized) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Choose a Nigerian state",
+        });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
   city: z.string().trim().min(2, "City is required").max(100),
   notes: z.string().max(2000).optional(),
   payment_method: z
@@ -61,12 +92,55 @@ export const orderSchema = z.object({
 export const orderItemSchema = z.object({
   product_id: z.string().uuid("Invalid product"),
   quantity: z.coerce.number().int().min(1).max(100),
-  expected_price: z.number().finite().nonnegative(),
+  expected_price: z.number().finite().positive(),
 });
 
-export const createOrderSchema = orderSchema.extend({
-  items: z.array(orderItemSchema).min(1, "Your cart is empty").max(50),
-});
+/** Checkout abuse limits, enforced in POST /api/orders via request_limits. */
+export const CHECKOUT_LIMITS = {
+  ip: { limit: 5, seconds: 600 },
+  email: { limit: 5, seconds: 3600 },
+  phone: { limit: 5, seconds: 3600 },
+  maxLines: 50,
+  maxUnits: 200,
+  maxUnitsPerProduct: 100,
+} as const;
+
+export const createOrderSchema = orderSchema
+  .extend({
+    items: z
+      .array(orderItemSchema)
+      .min(1, "Your cart is empty")
+      .max(CHECKOUT_LIMITS.maxLines),
+    // Honeypot: real customers leave this empty (hidden field in the cart).
+    website: z.string().max(0, "Invalid order").optional(),
+    // Required only when TURNSTILE_SECRET_KEY is configured server-side.
+    turnstile_token: z.string().max(2048).optional(),
+  })
+  .superRefine((order, ctx) => {
+    const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    if (units > CHECKOUT_LIMITS.maxUnits)
+      ctx.addIssue({
+        code: "custom",
+        path: ["items"],
+        message: `Orders are limited to ${CHECKOUT_LIMITS.maxUnits} items. Contact the shop for bulk orders.`,
+      });
+    const perProduct = new Map<string, number>();
+    for (const item of order.items)
+      perProduct.set(
+        item.product_id,
+        (perProduct.get(item.product_id) || 0) + item.quantity,
+      );
+    if (
+      [...perProduct.values()].some(
+        (quantity) => quantity > CHECKOUT_LIMITS.maxUnitsPerProduct,
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["items"],
+        message: `Orders are limited to ${CHECKOUT_LIMITS.maxUnitsPerProduct} units per product.`,
+      });
+  });
 
 export const blogPostSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),

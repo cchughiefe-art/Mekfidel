@@ -14,19 +14,17 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Spinner } from "@/components/ui/spinner";
+import { dedupeBy } from "@/lib/site/seo";
 import type { Category } from "@/types";
 import { FALLBACK_CATEGORIES } from "@/lib/site/fallback-content";
 
+// One brand family, not a rainbow: blue tiles with a red accent on
+// every fourth card keeps the grid calm and enterprise-grade.
 const colorOptions = [
-  "bg-blue-50 text-blue-600",
-  "bg-green-50 text-green-600",
-  "bg-purple-50 text-purple-600",
-  "bg-orange-50 text-orange-600",
-  "bg-red-50 text-red-600",
-  "bg-indigo-50 text-indigo-600",
-  "bg-yellow-50 text-yellow-600",
-  "bg-teal-50 text-teal-600",
+  "bg-blue-50 text-blue-700 ring-blue-100 group-hover:bg-blue-600 group-hover:text-white",
+  "bg-blue-50 text-blue-700 ring-blue-100 group-hover:bg-blue-600 group-hover:text-white",
+  "bg-blue-50 text-blue-700 ring-blue-100 group-hover:bg-blue-600 group-hover:text-white",
+  "bg-red-50 text-red-700 ring-red-100 group-hover:bg-red-600 group-hover:text-white",
 ];
 
 const iconOptions = [
@@ -53,7 +51,8 @@ export function ProductCategories({
         .from("categories")
         .select("*")
         .eq("is_active", true)
-        .order("order", { ascending: true });
+        .order("order", { ascending: true })
+        .limit(24);
       if (queryError1) throw queryError1;
       return (data || []) as Category[];
     },
@@ -63,7 +62,8 @@ export function ProductCategories({
   return (
     <section className="section-padding">
       <div className="container-custom">
-        <div className="text-center mb-16">
+        <div className="mb-12 text-center">
+          <p className="eyebrow eyebrow-center mb-3">Catalogue</p>
           <h2 className="section-title">{title || "Shop by Category"}</h2>
           <p className="section-subtitle mx-auto">
             {subtitle ||
@@ -72,38 +72,44 @@ export function ProductCategories({
         </div>
 
         {isLoading ? (
-          <div className="py-20">
-            <Spinner />
+          <div className="grid min-h-[240px] grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="skeleton min-h-[180px]" />
+            ))}
+            <span className="sr-only">Loading categories…</span>
           </div>
         ) : (
           /* Static categories when the CMS is unavailable or empty. */
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {(categories?.length ? categories : FALLBACK_CATEGORIES).map((cat, index) => {
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+            {dedupeBy<Category | (typeof FALLBACK_CATEGORIES)[number]>(categories?.length ? categories : FALLBACK_CATEGORIES, (cat) => cat.slug || cat.name.toLowerCase()).map((cat, index) => {
               const colorClass = colorOptions[index % colorOptions.length];
               const Icon = iconOptions[index % iconOptions.length];
               return (
                 <Link
                   key={cat.id}
                   href={cat.slug ? `/products?category=${cat.slug}` : "/products"}
-                  className="card p-6 text-center card-hover group"
+                  className="card card-hover group flex flex-col items-center p-6 text-center focus-visible:ring-4 focus-visible:ring-blue-600/15"
                 >
                   <div
-                    className={`w-16 h-16 rounded-2xl ${colorClass} flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}
+                    className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ring-1 ring-inset transition duration-300 group-hover:-translate-y-0.5 ${colorClass}`}
                   >
                     {cat.image ? (
                       <OptimizedImage
                         src={cat.image}
                         alt={cat.name}
+                        width={64}
+                        height={64}
+                        sizes="64px"
                         className="w-8 h-8 object-contain"
                       />
                     ) : (
                       <Icon className="w-8 h-8" />
                     )}
                   </div>
-                  <h3 className="font-semibold text-gray-900 text-sm">
+                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-800">
                     {cat.name}
                   </h3>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
                     {cat.description || "View products"}
                   </p>
                 </Link>

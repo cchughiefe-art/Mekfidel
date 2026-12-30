@@ -3,56 +3,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { ChevronDown, HelpCircle, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, HelpCircle, Search } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
+import { DEFAULT_FAQS } from "@/lib/site/faq-content";
 
-const defaultFaqs = [
-  {
-    question: "What products do you sell?",
-    answer:
-      "We sell phone screens, spare parts, repair tools and accessories, for both retail and wholesale customers.",
-  },
-  {
-    question: "Are your products genuine?",
-    answer:
-      "We source our screens, parts and tools from established suppliers and check items before dispatch. Ask us about the grade and warranty of a specific item before you pay.",
-  },
-  {
-    question: "Do you offer warranty on products?",
-    answer:
-      "Warranty depends on the item. Please check the product listing or ask our team for the warranty on a specific part before ordering.",
-  },
-  {
-    question: "Do you offer nationwide delivery?",
-    answer:
-      "Yes, we deliver to all states in Nigeria. Delivery time depends on your location. We use reliable courier services to ensure your order arrives safely and on time.",
-  },
-  {
-    question: "What payment methods do you accept?",
-    answer:
-      "We accept bank transfer, cash on delivery where available, or payment after we confirm your order. Our team confirms payment arrangements with you before fulfilment.",
-  },
-  {
-    question: "Can I return a product?",
-    answer:
-      "Yes. See our Return Policy page for the returns window and conditions — items must be unused and in their original condition, so please confirm screen compatibility with us before fitting.",
-  },
-  {
-    question: "Do you offer wholesale pricing?",
-    answer:
-      "Yes, we offer competitive wholesale pricing for retailers and businesses. Contact us with your requirements and we will provide a customized quote.",
-  },
-  {
-    question: "How can I check if a phone screen is compatible with my phone?",
-    answer:
-      "Use our Phone Screen Compatibility tool to search by brand, model, or screen code. You can also contact us directly and we will help you find the right part.",
-  },
-  {
-    question: "Can I order in bulk?",
-    answer:
-      "Absolutely! We specialize in wholesale supply of phones, accessories, and spare parts. Contact us for bulk pricing and special arrangements.",
-  },
-];
 
 export default function FAQPage() {
   const supabase = createClient();
@@ -67,7 +22,8 @@ export default function FAQPage() {
         .from("faqs")
         .select("*")
         .eq("is_published", true)
-        .order("sort_order");
+        .order("sort_order")
+        .limit(100);
       if (queryError1) throw queryError1;
       return data;
     },
@@ -78,7 +34,7 @@ export default function FAQPage() {
         question: faq.question,
         answer: faq.answer,
       }))
-    : defaultFaqs;
+    : DEFAULT_FAQS;
 
   const filteredFaqs = faqs.filter(
     (faq) =>
@@ -100,23 +56,25 @@ export default function FAQPage() {
   return (
     <div className="min-h-screen">
       {/* Hero */}
-      <section className="gradient-hero py-20 md:py-32">
+      <section className="gradient-hero py-16 md:py-24">
         <div className="container-custom text-center">
-          <HelpCircle className="w-16 h-16 text-white/30 mx-auto mb-6" />
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
+          <span className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-3xl border border-white/15 bg-white/10 backdrop-blur-sm"><HelpCircle className="h-8 w-8 text-blue-100" aria-hidden="true" /></span>
+          <h1 className="mb-5 text-display-sm font-bold text-white sm:text-5xl lg:text-display">
             Frequently Asked Questions
           </h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-8">
+          <p className="mx-auto mb-8 max-w-2xl text-lead text-blue-50">
             Find answers to common questions about our products and services.
           </p>
           <div className="relative max-w-md mx-auto">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white" aria-hidden="true" />
+            <label className="sr-only" htmlFor="faq-search">Search FAQs</label>
             <input
-              type="text"
+              id="faq-search"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search FAQs..."
-              className="w-full pl-12 pr-4 py-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder:text-blue-200 focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="min-h-[52px] w-full rounded-2xl border border-white/20 bg-white/10 py-3 pl-12 pr-4 text-white backdrop-blur-sm transition placeholder:text-blue-100 hover:border-white/35 focus:border-white/50 focus:outline-none focus:ring-4 focus:ring-white/15"
             />
           </div>
         </div>
@@ -128,29 +86,32 @@ export default function FAQPage() {
           <div className="space-y-3">
             {filteredFaqs.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-gray-500">No FAQs match your search.</p>
+                <p className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-slate-600">No FAQs match your search. Try different words, or contact the shop and we will help.</p>
               </div>
             ) : (
               filteredFaqs.map((faq, index) => (
                 <div
                   key={index}
-                  className="card overflow-hidden transition-all duration-200"
+                  className="card overflow-hidden transition duration-200 hover:border-blue-200"
                 >
                   <button
                     onClick={() => toggleItem(index)}
-                    className="w-full flex items-center justify-between p-6 text-left"
+                    aria-expanded={openItems.has(index)}
+                    aria-controls={`faq-panel-${index}`}
+                    className="flex min-h-[64px] w-full items-center justify-between gap-4 p-5 text-left sm:p-6"
                   >
-                    <span className="font-semibold text-gray-900 pr-4">
+                    <span className="font-bold text-slate-900">
                       {faq.question}
                     </span>
                     <ChevronDown
                       className={cn(
-                        "w-5 h-5 text-gray-400 flex-shrink-0 transition-transform duration-200",
+                        "h-5 w-5 shrink-0 text-blue-700 transition-transform duration-200",
                         openItems.has(index) && "rotate-180",
                       )}
                     />
                   </button>
                   <div
+                    id={`faq-panel-${index}`}
                     className={cn(
                       "overflow-hidden transition-all duration-300",
                       openItems.has(index)
@@ -158,9 +119,9 @@ export default function FAQPage() {
                         : "max-h-0 opacity-0",
                     )}
                   >
-                    <div className="px-6 pb-6">
-                      <div className="w-full h-px bg-gray-100 mb-4" />
-                      <p className="text-gray-600 leading-relaxed">
+                    <div className="px-5 pb-6 sm:px-6">
+                      <div className="mb-4 h-px w-full bg-slate-100" />
+                      <p className="leading-relaxed text-slate-600">
                         {faq.answer}
                       </p>
                     </div>
@@ -168,6 +129,19 @@ export default function FAQPage() {
                 </div>
               ))
             )}
+          </div>
+          <div className="card mt-10 flex flex-col items-start justify-between gap-5 p-7 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-bold text-slate-900">Still not sure?</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                Send us your phone model and the part you need — we confirm
+                the right fit and delivery before you pay.
+              </p>
+            </div>
+            <Link href="/contact" className="btn-primary shrink-0">
+              Contact the shop
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>

@@ -2,11 +2,15 @@ import Link from "next/link";
 import { publicSettings } from "@/lib/supabase/public";
 import { displayPhone } from "@/lib/site/contact";
 import type { Metadata } from "next";
+import { POLICY_LAST_UPDATED } from "@/lib/site/seo";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "Terms for ordering phone repair tools, screens and spare parts from Mekfidel Communication Ltd.",
+  alternates: { canonical: "/terms" },
 };
+
+export const revalidate = 300;
 export default async function TermsPage() {
   const settings = await publicSettings();
   return (
@@ -16,8 +20,8 @@ export default async function TermsPage() {
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
             Terms of Service
           </h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto">
-            Contact the shop for policy enquiries
+          <p className="text-xl text-white max-w-2xl mx-auto">
+            Effective and last updated: {POLICY_LAST_UPDATED}
           </p>
         </div>
       </section>
@@ -43,8 +47,9 @@ export default async function TermsPage() {
           <ul>
             <li>Provide accurate and complete information</li>
             <li>
-              Pay by bank transfer, cash on delivery, or after we confirm your
-              order, as agreed with our team before fulfilment
+              Pay as agreed with our team when we confirm your order (for
+              example bank transfer once we share the account details, cash
+              on delivery where available, or payment on collection)
             </li>
             <li>Accept our shipping and delivery terms</li>
           </ul>
@@ -57,10 +62,10 @@ export default async function TermsPage() {
 
           <h2>5. Shipping and Delivery</h2>
           <p>
-            We deliver to {settings.delivery_areas}. Delivery fees are shown
-            at checkout where a zone fee is configured; otherwise our team
-            confirms the delivery cost with you before fulfilment and before
-            you pay. Delivery times are estimates and not guaranteed. We are
+            We deliver to {settings.delivery_areas}. Delivery fees depend on
+            the size and quantity of your order and your location, so our
+            team confirms the delivery cost with you before dispatch — no
+            delivery payment is taken until you agree to the fee. Delivery times are estimates and not guaranteed. We are
             not responsible for delays caused by third-party courier services,
             but we will help you track your parcel.
           </p>
@@ -102,9 +107,9 @@ export default async function TermsPage() {
           <p>
             For questions about these terms, please contact{" "}
             {settings.company_name}
-            {settings.email ? <> at {settings.email}</> : null}
+            {settings.email ? <>{" "}at {settings.email}</> : null}
             {displayPhone(settings.phone) ? (
-              <> or call {displayPhone(settings.phone)}</>
+              <>{" "}or call {displayPhone(settings.phone)}</>
             ) : null}{" "}
             at {settings.address}.
           </p>

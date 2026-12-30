@@ -2,12 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ProductCard } from "@/components/ui/product-card";
-import { Spinner } from "@/components/ui/spinner";
 import { useCart } from "@/providers/cart-provider";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ClipboardCheck } from "lucide-react";
 import type { Product } from "@/types";
 import { CatalogueUnavailable } from "@/components/ui/catalogue-unavailable";
 
@@ -51,10 +50,11 @@ export function FeaturedProducts({
   };
 
   return (
-    <section className="section-padding bg-gray-50">
+    <section className="section-padding bg-slate-50">
       <div className="container-custom">
-        <div className="flex items-end justify-between mb-12">
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
           <div>
+            <p className="eyebrow mb-3">Selected for you</p>
             <h2 className="section-title">{title || "Featured Products"}</h2>
             <p className="section-subtitle">
               {subtitle || "Explore selected parts and tools."}
@@ -62,7 +62,7 @@ export function FeaturedProducts({
           </div>
           <Link
             href="/products"
-            className="btn-ghost hidden sm:flex items-center gap-2"
+            className="btn-outline hidden shrink-0 sm:inline-flex"
           >
             View All
             <ArrowRight className="w-4 h-4" />
@@ -70,25 +70,49 @@ export function FeaturedProducts({
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-20">
-            <Spinner size="lg" />
+          <div className="grid min-h-[320px] grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="skeleton aspect-square" />
+                <div className="skeleton h-4 w-3/4 rounded-lg" />
+                <div className="skeleton h-4 w-1/3 rounded-lg" />
+              </div>
+            ))}
+            <span className="sr-only">Loading featured products…</span>
           </div>
         ) : error ? (
           <CatalogueUnavailable onRetry={() => void refetch()} />
         ) : !products || products.length === 0 ? (
-          <div className="text-center py-20">
-            <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
-              <SmartphoneIcon className="w-10 h-10 text-gray-400" />
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100">
+              <SmartphoneIcon className="h-10 w-10" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900">
-              No featured products yet
+            <h3 className="text-lg font-bold text-slate-900">
+              Featured picks are being updated
             </h3>
-            <p className="text-gray-500 mt-1">
-              Products marked as featured will appear here.
+            <p className="mx-auto mt-2 max-w-md leading-relaxed text-slate-600">
+              Browse the full catalogue, or check which screen fits your
+              phone and we will confirm availability before you pay.
             </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/products" className="btn-primary">
+                Browse all products
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <Link href="/phone-screen-compatibility" className="btn-outline">
+                <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+                Check compatibility
+              </Link>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div
+            className={
+              products.length <= 2
+                ? "mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6"
+                : "grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4"
+            }
+          >
             {products.map((product) => (
               <ProductCard
                 key={product.id}

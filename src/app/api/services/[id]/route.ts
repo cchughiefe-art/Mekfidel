@@ -1,65 +1,47 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { manualAction, adminError } from "@/lib/ai-cms/manual";
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import {
+  getPublicCms,
+  publicCmsError,
+  publicJson,
+} from "@/lib/api/public-cms";
+import { readJsonBody } from "@/lib/server/api-helpers";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+interface Params {
+  params: Promise<{ id: string }>;
+}
+
+export async function GET(_request: Request, { params }: Params) {
+  const { id } = await params;
+  const data = await getPublicCms("services", id);
+  if (!data) return publicCmsError();
+  return publicJson(data);
+}
+
+// Updates/deletes go through the audited manual-action engine (validation,
+// role checks, rollback journal). Auth failures return 401/403 via adminError.
+async function update(request: Request, { params }: Params) {
   try {
-    await createAdminClient(true);
     const { id } = await params;
-    const body = await request.json();
-    const supabase = createServiceClient();
-
-    const { data, error } = await supabase
-      .from("services")
-      .update({
-        ...(body.title !== undefined && { title: body.title }),
-        ...(body.description !== undefined && {
-          description: body.description,
-        }),
-        ...(body.icon !== undefined && { icon: body.icon }),
-        ...(body.color !== undefined && { color: body.color }),
-        ...(body.features !== undefined && { features: body.features }),
-        ...(body.order_index !== undefined && {
-          order_index: body.order_index,
-        }),
-        ...(body.is_active !== undefined && { is_active: body.is_active }),
-      })
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (error) throw error;
-    if (!data)
-      return NextResponse.json({ error: "Service not found" }, { status: 404 });
-    return NextResponse.json(data);
-  } catch (error) {
+    const body = (await readJsonBody(request)) as Record<string, unknown>;
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Request failed" },
-      { status: 500 },
+      await manualAction("services", "update", body, id),
     );
+  } catch (error) {
+    return adminError(error);
   }
 }
 
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PATCH = update;
+export const PUT = update;
+
+export async function DELETE(_request: Request, { params }: Params) {
   try {
-    await createAdminClient(true);
     const { id } = await params;
-    const supabase = createServiceClient();
-
-    const { error } = await supabase.from("services").delete().eq("id", id);
-
-    if (error) throw error;
-    return NextResponse.json({ success: true });
-  } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Request failed" },
-      { status: 500 },
+      await manualAction("services", "delete", {}, id),
     );
+  } catch (error) {
+    return adminError(error);
   }
 }

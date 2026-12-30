@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { getServiceIcon } from "@/lib/utils/icon-mapper";
-import { Spinner } from "@/components/ui/spinner";
 import type { Service } from "@/types";
 import { FALLBACK_SERVICES } from "@/lib/site/fallback-content";
+import { copyKey, dedupeBy } from "@/lib/site/seo";
 
 export function ServicesOverview({
   title,
@@ -22,7 +22,8 @@ export function ServicesOverview({
         .from("services")
         .select("*")
         .eq("is_active", true)
-        .order("order_index", { ascending: true });
+        .order("order_index", { ascending: true })
+        .limit(12);
       if (queryError1) throw queryError1;
       return (data || []) as Service[];
     },
@@ -30,9 +31,10 @@ export function ServicesOverview({
   });
 
   return (
-    <section className="section-padding bg-gradient-to-b from-gray-50 to-white">
+    <section className="section-padding bg-gradient-to-b from-slate-50 to-white">
       <div className="container-custom">
-        <div className="text-center mb-16">
+        <div className="mb-12 text-center">
+          <p className="eyebrow eyebrow-center mb-3">What we do</p>
           <h2 className="section-title">{title || "Our Services"}</h2>
           <p className="section-subtitle mx-auto">
             {subtitle || "Parts, tools and compatibility guidance."}
@@ -40,30 +42,52 @@ export function ServicesOverview({
         </div>
 
         {isLoading ? (
-          <div className="py-20">
-            <Spinner />
+          <div className="grid min-h-[240px] gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="skeleton min-h-[180px]" />
+            ))}
+            <span className="sr-only">Loading services…</span>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(services?.length ? services : FALLBACK_SERVICES).map((service) => {
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {dedupeBy(
+              services?.length ? services : FALLBACK_SERVICES,
+              (service) => copyKey(service.title),
+            ).map((service) => {
               const Icon = getServiceIcon(service.icon);
               return (
                 <div
                   key={service.id}
-                  className="card p-6 card-hover flex items-start gap-5"
+                  className="card card-hover flex items-start gap-5 p-6"
                 >
                   <div
-                    className={`w-14 h-14 rounded-2xl ${service.color} flex items-center justify-center flex-shrink-0`}
+                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ring-blue-100 ${service.color || "bg-blue-50 text-blue-700"}`}
                   >
                     <Icon className="w-7 h-7" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-900 mb-2">
+                    <h3 className="mb-2 font-bold text-slate-900">
                       {service.title}
                     </h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">
+                    <p className="text-sm leading-relaxed text-slate-600">
                       {service.description}
                     </p>
+                    {service.features?.length > 0 && (
+                      <ul className="mt-4 space-y-2">
+                        {service.features.slice(0, 3).map((feature) => (
+                          <li
+                            key={feature}
+                            className="flex items-start gap-2 text-sm text-slate-600"
+                          >
+                            <Check
+                              className="mt-0.5 h-4 w-4 shrink-0 text-blue-700"
+                              aria-hidden="true"
+                            />
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 </div>
               );

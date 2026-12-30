@@ -2,6 +2,7 @@
 import { saveAdminRecord, deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ export default function AdminFooterPage() {
   );
   const [editingSocial, setEditingSocial] = useState<SocialLink | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
 
   // Section form
   const [sectionKey, setSectionKey] = useState("");
@@ -74,7 +76,8 @@ export default function AdminFooterPage() {
       const { data, error: queryError1 } = await supabase
         .from("footer_sections")
         .select("*")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499); // bounded owner-curated list
       if (queryError1) throw queryError1;
       return (data || []) as FooterSection[];
     },
@@ -86,7 +89,8 @@ export default function AdminFooterPage() {
       const { data, error: queryError2 } = await supabase
         .from("social_links")
         .select("*")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499); // bounded owner-curated list
       if (queryError2) throw queryError2;
       return (data || []) as SocialLink[];
     },
@@ -284,26 +288,26 @@ export default function AdminFooterPage() {
 
   const filteredSections = useMemo(() => {
     if (!sections) return [];
-    if (!search.trim()) return sections;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return sections;
+    const q = debouncedSearch.toLowerCase();
     return sections.filter(
       (s) =>
         s.title?.toLowerCase().includes(q) ||
         s.section_key.toLowerCase().includes(q),
     );
-  }, [sections, search]);
+  }, [sections, debouncedSearch]);
 
   const filteredSocial = useMemo(() => {
     if (!socialLinks) return [];
-    if (!search.trim()) return socialLinks;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return socialLinks;
+    const q = debouncedSearch.toLowerCase();
     return socialLinks.filter(
       (s) =>
         s.label.toLowerCase().includes(q) ||
         s.platform.toLowerCase().includes(q) ||
         s.url?.toLowerCase().includes(q),
     );
-  }, [socialLinks, search]);
+  }, [socialLinks, debouncedSearch]);
 
   return (
     <div className="space-y-6">
@@ -351,6 +355,7 @@ export default function AdminFooterPage() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
+            aria-label="Search"
             type="text"
             placeholder={`Search ${activeTab}...`}
             value={search}
@@ -377,7 +382,7 @@ export default function AdminFooterPage() {
 
       {/* Sections Tab */}
       {activeTab === "sections" && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
           {sectionsLoading ? (
             <div className="py-20">
               <Spinner />
@@ -388,25 +393,25 @@ export default function AdminFooterPage() {
               description="Add your first footer section"
             />
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="bg-gray-50">
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Order
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Key
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Title
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Links
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Status
                   </th>
-                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                     Actions
                   </th>
                 </tr>
@@ -488,7 +493,7 @@ export default function AdminFooterPage() {
 
       {/* Social Tab */}
       {activeTab === "social" && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
           {socialLoading ? (
             <div className="py-20">
               <Spinner />
@@ -499,25 +504,25 @@ export default function AdminFooterPage() {
               description="Add your first social link"
             />
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="bg-gray-50">
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Order
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Platform
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Label
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     URL
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                     Status
                   </th>
-                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                  <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                     Actions
                   </th>
                 </tr>
@@ -693,10 +698,10 @@ export default function AdminFooterPage() {
               }
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="footer-status-1" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
-              <select
+              <select id="footer-status-1"
                 value={sectionIsActive ? "true" : "false"}
                 onChange={(e) => setSectionIsActive(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -732,10 +737,10 @@ export default function AdminFooterPage() {
       >
         <div className="space-y-5">
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="footer-platform-2" className="block text-sm font-medium text-gray-700">
               Platform
             </label>
-            <select
+            <select id="footer-platform-2"
               value={socialPlatform}
               onChange={(e) => {
                 setSocialPlatform(e.target.value);
@@ -770,10 +775,10 @@ export default function AdminFooterPage() {
             placeholder="https://..."
           />
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-700">
+            <label htmlFor="footer-icon-3" className="block text-sm font-medium text-gray-700">
               Icon
             </label>
-            <select
+            <select id="footer-icon-3"
               value={socialIcon}
               onChange={(e) => setSocialIcon(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -795,10 +800,10 @@ export default function AdminFooterPage() {
               }
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="footer-visibility-4" className="block text-sm font-medium text-gray-700">
                 Visibility
               </label>
-              <select
+              <select id="footer-visibility-4"
                 value={socialIsVisible ? "true" : "false"}
                 onChange={(e) => setSocialIsVisible(e.target.value === "true")}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"

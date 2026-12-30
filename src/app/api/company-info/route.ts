@@ -1,47 +1,38 @@
 import { manualAction, adminError } from "@/lib/ai-cms/manual";
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import { CMS_COLUMNS, publicCmsError, publicJson } from "@/lib/api/public-cms";
+import { publicClient } from "@/lib/supabase/public";
+import { readJsonBody } from "@/lib/server/api-helpers";
 
-// GET - Fetch all company info or by key
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const key = searchParams.get("key");
-
-    const supabase = createServiceClient();
-
-    if (key) {
-      const { data, error } = await supabase
-        .from("company_info")
-        .select("*")
-        .eq("info_key", key)
-        .eq("is_active", true)
-        .single();
-
-      if (error) throw error;
-      return NextResponse.json(data);
-    }
-
+  const key = new URL(request.url).searchParams.get("key");
+  const supabase = publicClient();
+  if (key) {
+    if (key.length > 100) return publicCmsError();
     const { data, error } = await supabase
       .from("company_info")
-      .select("*")
+      .select(CMS_COLUMNS.company_info)
+      .eq("info_key", key)
       .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (error) throw error;
-    return NextResponse.json(data);
-  } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Request failed" },
-      { status: 500 },
-    );
+      .maybeSingle();
+    if (error || !data) return publicCmsError();
+    return publicJson(data);
   }
+  const { data, error } = await supabase
+    .from("company_info")
+    .select(CMS_COLUMNS.company_info)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .limit(200);
+  if (error) return publicCmsError();
+  return publicJson(data);
 }
 
 export async function POST(request: Request) {
   try {
+    const body = (await readJsonBody(request)) as Record<string, unknown>;
     return NextResponse.json(
-      await manualAction("company_info", "create", await request.json()),
+      await manualAction("company_info", "create", body),
       { status: 201 },
     );
   } catch (error) {

@@ -30,12 +30,12 @@ export function CatalogueUnavailable({
       "Hello Mekfidel, your website catalogue is unavailable and I want to order a part.",
     );
   return (
-    <div className="flex flex-col items-center justify-center px-4 py-16">
-      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-amber-50">
-        <Store className="h-10 w-10 text-amber-500" />
+    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-amber-50 ring-1 ring-inset ring-amber-100">
+        <Store className="h-10 w-10 text-amber-600" aria-hidden="true" />
       </div>
-      <h3 className="mb-2 text-xl font-semibold text-gray-900">{title}</h3>
-      <p className="mb-6 max-w-md text-center text-gray-500">{message}</p>
+      <h3 className="mb-2 text-xl font-bold text-slate-900">{title}</h3>
+      <p className="mb-6 max-w-md text-center leading-relaxed text-slate-600">{message}</p>
       <div className="flex flex-wrap justify-center gap-3">
         {whatsapp ? (
           <a

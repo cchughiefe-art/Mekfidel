@@ -5,6 +5,7 @@ import { reorderAdminRecords } from "@/lib/utils/admin-actions";
 import { saveAdminRecord, deleteAdminRecord } from "@/lib/utils/admin-actions";
 
 import { useState, useMemo } from "react";
+import { useDebouncedValue } from "../_lib/use-debounced-value";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export default function AdminFAQsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<FAQ | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
   // Form state
@@ -51,7 +53,8 @@ export default function AdminFAQsPage() {
       const { data, error: queryError1 } = await supabase
         .from("faqs")
         .select("*")
-        .order("sort_order", { ascending: true });
+        .order("sort_order", { ascending: true })
+        .range(0, 499);
       if (queryError1) throw queryError1;
       return (data || []) as FAQ[];
     },
@@ -184,8 +187,8 @@ export default function AdminFAQsPage() {
     if (filterCategory !== "all") {
       items = items.filter((f) => f.category === filterCategory);
     }
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.toLowerCase();
       items = items.filter(
         (f) =>
           f.question.toLowerCase().includes(q) ||
@@ -193,7 +196,7 @@ export default function AdminFAQsPage() {
       );
     }
     return items;
-  }, [faqs, filterCategory, search]);
+  }, [faqs, filterCategory, debouncedSearch]);
   const paged = usePagedList(filteredFAQs, 24);
 
   return (
@@ -216,6 +219,7 @@ export default function AdminFAQsPage() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
+            aria-label="Search FAQs"
             type="text"
             placeholder="Search FAQs..."
             value={search}
@@ -223,7 +227,7 @@ export default function AdminFAQsPage() {
             className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        <select
+        <select aria-label="Filter by category"
           value={filterCategory}
           onChange={(e) => setFilterCategory(e.target.value)}
           className="px-4 py-2 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -238,7 +242,7 @@ export default function AdminFAQsPage() {
       </div>
 
       {/* FAQs List */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
         {isLoading ? (
           <div className="py-20">
             <Spinner />
@@ -246,22 +250,22 @@ export default function AdminFAQsPage() {
         ) : filteredFAQs.length === 0 ? (
           <EmptyState title="No FAQs found" description="Add your first FAQ" />
         ) : (
-          <table className="w-full">
+          <table className="w-full min-w-[640px]">
             <thead>
               <tr className="bg-gray-50">
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 w-24">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600 w-24">
                   Order
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Question
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Category
                 </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                   Status
                 </th>
-                <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+                <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                   Actions
                 </th>
               </tr>

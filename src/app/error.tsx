@@ -1,11 +1,19 @@
 "use client";
+
 import Link from "next/link";
+import { useEffect } from "react";
+import { reportError } from "@/lib/site/error-reporting";
+
 export default function ErrorPage({
+  error,
   retry,
 }: {
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  useEffect(() => {
+    reportError(error, "root-error-boundary");
+  }, [error]);
   return (
     <div role="alert" className="container-custom py-20 text-center">
       <h1 className="text-2xl font-bold">This page could not be loaded</h1>

@@ -27,7 +27,8 @@ export default function AdminBrandsPage() {
       const { data, error: queryError1 } = await supabase
         .from("brands")
         .select("*")
-        .order("name");
+        .order("name")
+        .range(0, 499);
       if (queryError1) throw queryError1;
       return data;
     },
@@ -93,20 +94,20 @@ export default function AdminBrandsPage() {
         </Button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" tabIndex={0} aria-label="Scrollable table">
+        <table className="w-full min-w-[640px]">
           <thead>
             <tr className="bg-gray-50">
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Name
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Slug
               </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                 Status
               </th>
-              <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
+              <th scope="col" className="text-right px-6 py-4 text-sm font-semibold text-gray-600">
                 Actions
               </th>
             </tr>
